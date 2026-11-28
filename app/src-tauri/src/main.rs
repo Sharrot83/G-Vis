@@ -23,10 +23,10 @@ fn is_gvis(p: &Path) -> bool {
     p.extension().map(|e| e.eq_ignore_ascii_case("gvis")).unwrap_or(false)
 }
 
-/// Filer som G-vis öppnar med dubbelklick: program (.gvis) och uppgifter från en lärare (.gvisuppg).
+/// Filer som G-vis öppnar med dubbelklick: program (.gvis), uppgifter från en lärare (.gvisuppg) och lärarens återkoppling (.gvisaterk).
 fn opens(p: &Path) -> bool {
     p.extension()
-        .map(|e| e.eq_ignore_ascii_case("gvis") || e.eq_ignore_ascii_case("gvisuppg"))
+        .map(|e| e.eq_ignore_ascii_case("gvis") || e.eq_ignore_ascii_case("gvisuppg") || e.eq_ignore_ascii_case("gvisaterk"))
         .unwrap_or(false)
 }
 

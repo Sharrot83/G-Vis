@@ -1082,7 +1082,7 @@
 
     <div class="status" id="status"></div>
 
-    <input type="file" id="fileInput" accept=".gvis,.gvisuppg,.nc,.gcode,.tap,.txt,.cnc,.ngc,.h,.mpf">
+    <input type="file" id="fileInput" accept=".gvis,.gvisuppg,.gvisaterk,.nc,.gcode,.tap,.txt,.cnc,.ngc,.h,.mpf">
   </section>
   <div class="rt-split" id="rtSplit" role="separator" aria-orientation="vertical" aria-label="Dra för att ändra kodfältets bredd" tabindex="0" title="Dra för att ändra bredd. Dubbelklicka för att återställa."></div>
   <section class="right">
@@ -8419,7 +8419,7 @@ function kursStart(i,c){if(c==null){c=KP.lastC||0;if(KURSER[c]&&kSv(KURSER[c])!=
  kC=c;if(!KURSER[kC])kC=0;KP.lastC=kC;if(i==null)i=kp().cur||0;const sv=kSv(KC());
  if(!kursOn){kSaved={code:ta.value,svarv:!!window.GV_SVARV,dialect:window.RITA_DIALECT,stock:stockMode,m3:mode3D,setup:KC().custom&&window.gvSetupLine?gvSetupLine():''};try{localStorage.setItem('rita-kurs-backup',JSON.stringify(kSaved));}catch(e){}}
  if(window.gvLathe&&!!window.GV_SVARV!==sv)gvLathe.setMode(sv,{keepKurs:true,nosave:kursOn});
- if(window.gvLathe&&gvLathe.kurs)gvLathe.kurs(sv);
+ if(window.gvLathe&&gvLathe.kurs)gvLathe.kurs(sv,KC().lathe);
  if(!kursOn){
   kursOn=true;document.documentElement.classList.add('rt-kurs');kTop.hidden=kCard.hidden=kBar.hidden=false;
   if(stockMode)$('cncFrasBtn').click();if(mode3D){const t=$('toggle3D');t.checked=false;t.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -8825,7 +8825,7 @@ Object.defineProperty(window,'__gvLSK',{get:()=>window.GV_SVARV?LSKV:LSK0});
 const FS=!!(window.showSaveFilePicker&&window.showOpenFilePicker);   // Chrome och Edge: skriva direkt till filen
 const T_NC=[{description:'G-kod',accept:{'text/plain':['.nc','.tap','.ngc','.txt','.cnc','.gcode','.h','.mpf']}}];
 const T_GVIS=[{description:'G-vis-fil (G-kod, verktyg, ämne och material)',accept:{'text/plain':['.gvis']}}];
-const TYPES=[{description:'G-vis och G-kod',accept:{'text/plain':['.gvis','.gvisuppg','.nc','.tap','.ngc','.txt','.cnc','.gcode','.h','.mpf']}}];
+const TYPES=[{description:'G-vis och G-kod',accept:{'text/plain':['.gvis','.gvisuppg','.gvisaterk','.nc','.tap','.ngc','.txt','.cnc','.gcode','.h','.mpf']}}];
 let fileName='program.gvis',handle=null,dirty=false,saveT=0,pendingName=null,quiet=false;
 const kurs=()=>!!(window.ritaKurs&&window.ritaKurs.on);
 /* Två filformat:
@@ -8894,7 +8894,7 @@ if(window.__TAURI__&&window.__TAURI__.core)setTimeout(openPending,0);
 (function(){
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const isPack=t=>typeof t==='string'&&/^\s*\{/.test(t)&&/"format"\s*:\s*"gvis-uppgifter"/.test(t.slice(0,400));
+const isPack=t=>typeof t==='string'&&/^\s*\{/.test(t)&&/"format"\s*:\s*"gvis-(uppgifter|aterkoppling)"/.test(t.slice(0,400));
 let P=null,st=null,cid=null;
 const key=()=>'gvis-uppg-'+P.id;
 function persist(){try{localStorage.setItem(key(),JSON.stringify(st));}catch(e){}}
@@ -8902,17 +8902,27 @@ function msg(t){statusEl.textContent=(window.cncT||String)(t);}
 const safe=t=>String(t||'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,60);
 function setupStr(T){const su=T.setup||P.setup;if(!su)return '';if(typeof su==='string')return su.endsWith('\n')?su:su+'\n';
   try{return '(GKODVIZ:SETUP:'+utf8ToBase64(JSON.stringify(su))+')\n';}catch(e){return '';}}
-function course(){const S=P.settings||{};
-  return {id:cid,custom:true,name:'Uppgifter · '+P.title,dialect:P.dialect||'fanuc',nofb:S.feedback===false,endLabel:'Avsluta uppgifterna',lastLabel:'Spara svar …',
+/* krav från läraren: ord som ska finnas (req) eller inte får finnas (ban) i koden. G1 och G01 räknas som samma ord. */
+function wordRe(w){const m=String(w).trim().toUpperCase().match(/^([A-Z])0*(\d+(?:\.\d+)?)$/);return m?m[1]+'0*'+m[2].replace('.','\\.')+'(?![\\d.])':String(w).trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+const words=v=>String(v||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
+function rules(T){const o=[];words(T.req).forEach(w=>o.push({re:new RegExp('(^|[^A-Z])'+wordRe(w),'im'),t:'Programmet ska innehålla '+w.toUpperCase()+'.'}));
+  words(T.ban).forEach(w=>o.push({re:new RegExp('^(?![\\s\\S]*(^|[^A-Z])'+wordRe(w)+')','i'),t:'Programmet får inte innehålla '+w.toUpperCase()+'.'}));return o.length?o:null;}
+window.gvUppgRules=rules;
+function course(){const S=P.settings||{},I=P.intro;
+  return {id:cid,custom:true,name:'Uppgifter · '+P.title,dialect:P.dialect||'fanuc',maskin:P.maskin==='svarv'?'svarv':undefined,lathe:P.lathe||null,nofb:S.feedback===false,endLabel:'Avsluta uppgifterna',lastLabel:'Spara svar …',
+    intro:I&&(I.om||(I.lar&&I.lar.length))?{om:I.om||'',lar:Array.isArray(I.lar)?I.lar:[],fore:I.fore||'Inga särskilda förkunskaper.',ord:Array.isArray(I.ord)&&I.ord.length?I.ord:null,tips:I.tips||''}:null,
     doneMsg:'Alla uppgifter är klara. Spara svaret och lämna in det till läraren.',onLast:save,extra:[{l:'Spara svar …',a:save}],
     lessons:P.tasks.map((T,i)=>{const su=setupStr(T);return {type:'match',short:T.short||('Uppgift '+(i+1)),t:T.t||('Uppgift '+(i+1)),text:T.text||'',task:T.task||'',
-      hint:S.hint===false?'':(T.hint||''),answer:S.answer===false?null:(T.answer||null),segs:T.segs||[],top:T.top||0,view:T.view||null,setup:su,start:su+(T.start||'G90 G21\n'),cur:()=>st.codes[i]};})};}
+      hint:S.hint===false?'':(T.hint||''),answer:S.answer===false?null:(T.answer||null),segs:T.segs||[],top:T.top||0,view:T.view||null,wcs:T.wcs||null,must:rules(T),setup:su,start:su+(T.start||'G90 G21\n'),cur:()=>st.codes[i]};})};}
 function open(text,name){let p=null;try{p=JSON.parse(text);}catch(e){}
+  if(p&&p.format==='gvis-aterkoppling'){feedback(p);return;}
   if(!p||p.format!=='gvis-uppgifter'||!Array.isArray(p.tasks)||!p.tasks.length){msg('Uppgiftsfilen gick inte att läsa.');return;}
   if(p.v>1){msg('Uppgiftsfilen är gjord i en nyare G-vis. Uppdatera G-vis och försök igen.');return;}
+  if(p.maskin==='svarv'&&!window.gvLathe){msg('Svarvuppgifter kräver G-vis-programmet från Microsoft Store. Svarvläget finns inte på webben.');return;}
   P=p;P.id=String(P.id||'uppg');P.title=String(P.title||name||'Uppgifter');cid='uppg-'+P.id;
   st={codes:[],used:[],res:[]};try{const o=JSON.parse(localStorage.getItem(key())||'null');if(o&&Array.isArray(o.codes))st=Object.assign(st,o);}catch(e){}
-  window.ritaKurs.custom(course(),0);msg('Öppnade uppgifterna "'+P.title+'".');}
+  if(P.settings&&P.settings.time>0&&!st.t0)st.t0=Date.now();persist();
+  window.ritaKurs.custom(course(),0);msg('Öppnade uppgifterna "'+P.title+'".');tick();}
 const mine=d=>P&&d&&d.id===cid;
 addEventListener('gv-kurs-draw',e=>{if(!mine(e.detail))return;st.codes[e.detail.li]=ta.value;if(!(P.settings&&P.settings.feedback===false)&&e.detail.res)st.res[e.detail.li]={score:e.detail.res.score,ok:!!e.detail.res.ok};persist();});
 addEventListener('gv-kurs-hint',e=>{if(!mine(e.detail))return;(st.used[e.detail.li]=st.used[e.detail.li]||{}).hint=true;persist();});
@@ -8921,6 +8931,7 @@ ta.addEventListener('input',()=>{if(active()){st.codes[window.ritaKurs.li]=ta.va
 function active(){return !!(P&&window.ritaKurs&&window.ritaKurs.id===cid);}
 function answerJSON(name){const ver=(window.cncI18n&&cncI18n.version)||'';
   return JSON.stringify({format:'gvis-svar',v:1,pack:{id:P.id,title:P.title,teacher:P.teacher||''},name,saved:new Date().toISOString(),app:ver,
+    time:st.t0?{start:new Date(st.t0).toISOString(),used:Math.round(((st.tEnd||Date.now())-st.t0)/1000),limit:(P.settings&&P.settings.time)||0}:null,lock:!!(P.settings&&P.settings.lock),
     tasks:P.tasks.map((T,i)=>({i,t:T.t||'',code:st.codes[i]!=null?st.codes[i]:null,hint:!!(st.used[i]&&st.used[i].hint),answer:!!(st.used[i]&&st.used[i].answer),self:st.res[i]||null}))},null,1);}
 async function write(fname,text){
   if(window.showSaveFilePicker){try{const h=await window.showSaveFilePicker({suggestedName:fname,types:[{description:'Svar på uppgifter i G-vis',accept:{'application/json':['.gvissvar']}}]});
@@ -8937,7 +8948,60 @@ function save(){if(!P)return;const D=$('rtDlg');let nm='';try{nm=localStorage.ge
   const go=async()=>{const name=I.value.trim();if(!name){I.focus();msg('Skriv ditt namn först.');return;}try{localStorage.setItem('gvis-elevnamn',name);}catch(e){}D.hidden=true;
     const f=await write(safe(name)+' - '+safe(P.title)+'.gvissvar',answerJSON(name));if(f)msg('Svaret är sparat i '+f+'. Lämna in filen till läraren.');};
   $('gvSvOk').onclick=go;I.onkeydown=e=>{if(e.key==='Enter')go();};$('gvSvNo').onclick=()=>{D.hidden=true;};}
-window.gvUppg={isPack,open,save,active,get pack(){return P;}};
+/* ---------- provläge: lexikon, exempel och lathundar är stängda, och provet kan ha en tidsgräns ---------- */
+const locked=()=>active()&&!!(P.settings&&P.settings.lock);
+let wasLock=false,timeUp=false,clk=null;
+const css=document.createElement('style');css.textContent=`
+html.gv-prov #exampleMenu,html.gv-prov #drawingsBtn,html.gv-prov #cheatsheetBtn,html.gv-prov #skardataBtn{display:none!important}
+#gvProv{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:640;background:var(--panel);color:var(--text);border:1.5px solid var(--accent);border-radius:999px;padding:4px 14px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+#gvProv.slut{border-color:var(--danger);color:var(--danger)}
+.gv-fb .ed-win-box{width:min(820px,96vw);height:auto;max-height:92vh}.gv-fb-body{padding:14px 16px;overflow:auto;font-size:14px;line-height:1.45}
+.gv-fb-body h3{margin:4px 0 6px}.gv-fb-body h4{margin:14px 0 4px}.gv-fb-card{border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+.gv-fb-big{font-size:20px;font-weight:700}.gv-fb-ok{color:var(--ok);font-weight:600}.gv-fb-bad{color:var(--danger);font-weight:600}.gv-fb-muted{color:var(--muted);font-size:13px}
+.gv-fb-code{font:12px/1.5 ui-monospace,monospace;background:#0b0f14;color:#e6edf3;border-radius:6px;padding:6px 0;overflow:auto;max-height:340px}
+.gv-fb-code div{white-space:pre;padding:0 10px}.gv-fb-code .ln{display:inline-block;width:3em;color:#7d8590;user-select:none}
+.gv-fb-code .hl{background:rgba(200,155,60,.22)}.gv-fb-code .note{white-space:pre-wrap;background:#c89b3c;color:#111;font:600 12px system-ui,sans-serif;margin:2px 10px 4px 3.6em;padding:3px 8px;border-radius:4px}
+.gv-fb-body button{font:600 13px system-ui,sans-serif;padding:6px 12px;border:1.5px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);cursor:pointer;margin-top:6px}`;
+document.head.appendChild(css);
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+function tick(){const L=locked(),A=active(),lim=A&&P.settings&&P.settings.time>0?P.settings.time*60:0;
+  if(L!==wasLock){wasLock=L;document.documentElement.classList.toggle('gv-prov',L);try{if(window.gvMenuRebuild)gvMenuRebuild();}catch(e){}}
+  let b=document.getElementById('gvProv');
+  if(!A||(!L&&!lim)){if(b)b.remove();if(timeUp&&!A){timeUp=false;ta.readOnly=false;}if(!A&&clk){clearInterval(clk);clk=null;}return;}
+  if(!clk)clk=setInterval(tick,1000);
+  if(!b){b=document.createElement('div');b.id='gvProv';b.setAttribute('role','timer');document.body.appendChild(b);}
+  const T=window.cncT||String;
+  if(lim){const left=lim-(Date.now()-st.t0)/1000;
+    if(left<=0){b.textContent=T('Provläge')+' · '+T('Tiden är slut');b.classList.add('slut');
+      if(!timeUp){timeUp=true;ta.readOnly=true;if(!st.tEnd){st.tEnd=st.t0+lim*1000;persist();}msg('Tiden är slut. Spara svaret och lämna in det till läraren.');setTimeout(()=>{if(active())save();},400);}}
+    else{b.textContent=T('Provläge')+' · '+fmt(left)+' '+T('kvar');b.classList.toggle('slut',left<60);if(timeUp){timeUp=false;ta.readOnly=false;}}}
+  else b.textContent=T('Provläge');}
+(window.gvMenuHooks=window.gvMenuHooks||[]).push(L=>{if(!locked())return;
+  for(let k=L.length-1;k>=0;k--){const m=L[k];if(m.t==='Exempel'||m.t==='Lexikon'){L.splice(k,1);continue;}
+    if(m.t==='Kurser')m.i=m.i.filter(x=>x.l&&/^Avsluta/.test(x.l));
+    if(m.t==='Verktyg')m.i=m.i.filter(x=>!(x.l&&/^Lathund/.test(x.l)));}});
+const _lex=window.ritaLex;if(_lex)window.ritaLex=function(){if(locked()){msg('Lexikonet är stängt under provet.');return;}return _lex.apply(this,arguments);};
+addEventListener('keydown',e=>{if(timeUp&&active()&&e.target===ta&&!e.ctrlKey&&!e.metaKey)msg('Tiden är slut. Spara svaret och lämna in det till läraren.');},true);
+
+/* ---------- återkoppling från läraren (.gvisaterk): poäng, betyg och kommentarer på raderna ---------- */
+function feedback(j){const T=window.cncT||String,old=document.getElementById('gvFb');if(old)old.remove();
+  const W=document.createElement('div');W.className='ed-win gv-fb';W.id='gvFb';W.setAttribute('role','dialog');W.setAttribute('aria-modal','true');
+  const tasks=Array.isArray(j.tasks)?j.tasks:[],nf=v=>String(Math.round((+v||0)*10)/10).replace('.',',');
+  const codeHTML=(code,notes)=>{const N={};(notes||[]).forEach(n=>{(N[n.line]=N[n.line]||[]).push(n.text);});
+    return '<div class="gv-fb-code">'+String(code||'').split(/\r?\n/).map((l,k)=>`<div class="${N[k+1]?'hl':''}"><span class="ln">${k+1}</span>${esc(l)}</div>`+(N[k+1]||[]).map(t=>`<div class="note">${esc(t)}</div>`).join('')).join('')+'</div>';};
+  W.innerHTML=`<div class="ed-win-box"><div class="ed-win-bar"><span>${esc(T('Återkoppling från läraren'))}</span><button type="button" class="gv-fb-x" aria-label="Stäng">✕</button></div><div class="gv-fb-body">
+   <h3>${esc((j.pack&&j.pack.title)||'')}</h3><p class="gv-fb-muted">${esc(j.name||'')}${j.teacher?' · <span>Lärare</span>: '+esc(j.teacher):''}${j.date?' · '+esc(j.date):''}</p>
+   <div class="gv-fb-card">${j.grade?`<span class="gv-fb-big">${esc(j.grade)}</span> · `:''}<b>${nf(j.points)} <span>av</span> ${nf(j.max)} <span>poäng</span></b>${j.comment?`<p>${esc(j.comment)}</p>`:''}</div>
+   ${tasks.map((x,k)=>`<div class="gv-fb-card"><h4>${k+1}. ${esc(x.t||'')}</h4>
+     <p>${x.none?'<span class="gv-fb-bad">Ingen kod</span>':`<span class="${x.ok?'gv-fb-ok':'gv-fb-bad'}">${x.ok?'✓ rätt':x.score+' %'}</span>`} · ${nf(x.pts)} <span>av</span> ${nf(x.max)} <span>poäng</span></p>
+     ${(x.checks||[]).length?'<ul>'+x.checks.map(c=>`<li>${esc(c)}</li>`).join('')+'</ul>':''}${x.comment?`<p><b>Läraren:</b> ${esc(x.comment)}</p>`:''}
+     ${x.code?codeHTML(x.code,x.notes)+`<button type="button" data-k="${k}">Öppna koden i editorn</button>`:''}</div>`).join('')}
+  </div></div>`;
+  document.body.appendChild(W);const close=()=>W.remove();W.querySelector('.gv-fb-x').onclick=close;W.addEventListener('mousedown',e=>{if(e.target===W)close();});
+  W.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  W.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const x=tasks[+b.dataset.k];if(window.ritaKurs&&ritaKurs.on)ritaKurs.end();loadTextIntoEditor(x.code);close();msg('Koden är i editorn.');});
+  msg('Öppnade återkopplingen från läraren.');}
+window.gvUppg={isPack,open,save,active,locked,feedback,get pack(){return P;}};
 })();
 </script>
 <script>
@@ -9185,7 +9249,7 @@ window.gvMeasure={toggle};
   <li>Ritningen syns som ett ljust band i 2D-vyn. <b>Kontrollera</b> visar hur väl din bana följer den och ger tips om något är fel.</li>
   <li>Ditt eget program läggs undan under kursen och kommer tillbaka när du avslutar den.</li>
   </ul></li>
-<li><b>Uppgifter från läraren</b>: öppna en <code>.gvisuppg</code>-fil med <b>Arkiv → Öppna</b>, eller dubbelklicka på den i programmet. Uppgifterna fungerar som en kurs. När du är klar trycker du <b>Spara svar …</b> och lämnar in <code>.gvissvar</code>-filen till läraren.</li>
+<li><b>Uppgifter från läraren</b>: öppna en <code>.gvisuppg</code>-fil med <b>Arkiv → Öppna</b>, eller dubbelklicka på den i programmet. Uppgifterna fungerar som en kurs. När du är klar trycker du <b>Spara svar …</b> och lämnar in <code>.gvissvar</code>-filen till läraren. Om läraren har låst provet är exempel, lexikon och lathundar stängda, och en klocka visar tiden som är kvar. Lärarens återkoppling kommer som en <code>.gvisaterk</code>-fil som du öppnar på samma sätt: där ser du poäng, betyg och lärarens kommentarer på raderna i koden.</li>
 </ul>
 </section>
 

@@ -62,6 +62,15 @@
         "description": "G-vis assignments from a teacher",
         "role": "Viewer",
         "mimeType": "application/x-gvis-uppgifter"
+      },
+      {
+        "ext": [
+          "gvisaterk"
+        ],
+        "name": "G-vis-aterkoppling",
+        "description": "G-vis feedback from a teacher",
+        "role": "Viewer",
+        "mimeType": "application/x-gvis-aterkoppling"
       }
     ]
   }
