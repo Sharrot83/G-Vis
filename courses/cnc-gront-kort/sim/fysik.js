@@ -71,11 +71,15 @@ function cut(p){
   const mach=p.mach||{kw:22.4,nm:122};
   if(load>=.75&&load<1)W('hi','w',`Hög belastning (${Math.round(load*100)} %): ${why}. Nära gränsen.`);
   if(Pc>mach.kw)W('kw','e',`Spindeln orkar inte: ${nf1(Pc)} kW behövs, maskinen har ${nf1(mach.kw)} kW. Minska skärdjup, ingrepp eller matning.`);
-  else if(Mc>mach.nm)W('nm','e',`Spindelns vridmoment räcker inte: ${nf0(Mc)} Nm behövs vid S${Math.round(n)}, maskinen ger ${nf0(mach.nm)} Nm. Höj varvtalet eller minska ingreppet.`);
+  else if(Mc>mach.nm)W('nm','e',`Spindelns vridmoment räcker inte: ${nf1(Mc)} Nm behövs vid S${Math.round(n)}, maskinen ger ${nf1(mach.nm)} Nm. Höj varvtalet eller minska ingreppet.`);
+  // maskinprofil (Verkstad): varvtalsområde och hur hårt maskinen tål att tryckas innan den fjädrar
+  if(mach.rpm&&n>mach.rpm[1]*1.001)W('rpm','e',`S${Math.round(n)} är högre än maskinens högsta varvtal, ${mach.rpm[1]}. Sänk varvtalet.`);
+  else if(mach.rpm&&n>0&&n<mach.rpm[0]*.999)W('rpm','w',`S${Math.round(n)} är lägre än maskinens lägsta varvtal, ${mach.rpm[0]}. Spindeln går på ${mach.rpm[0]}, så spånen blir tunnare än du räknat med.`);
+  if(mach.fmax&&Math.max(Ft,kc*ap*hex)>mach.fmax&&!p.axial)W('flex','w',`Skärkraften är ungefär ${nf0(Math.max(Ft,kc*ap*hex))} N. ${mach.name||'Maskinen'} tål ungefär ${nf0(mach.fmax)} N innan den fjädrar: det vibrerar, fräsen trycks undan och måtten blir fel. Minska skärdjupet eller ingreppet.`);
   // små skivor (verktyget går in i ett redan fräst spår, rutnätets upplösning) räknas inte som gnidning
   const rub=hm<.004&&['em','em2','crad','rough','neck'].includes(type)&&!p.axial&&ae>=Math.max(.15,.03*D);
   if(rub)
-    W('rub','w',`Matningen är för låg (spåntjocklek ${(Math.round(hm*1000)/1000).toFixed(3).replace('.',',')} mm): verktyget gnider i stället för att skära. Det blir varmt, ytan blir sämre${M.tsoft?' och plasten kan smälta':M.steel?' och materialet kan deformationshärdna':''}. Öka matningen.`);
+    W('rub','w',`Matningen är för låg (spåntjocklek ${(Math.round(hm*1000)/1000).toFixed(3).replace('.',',')} mm): verktyget gnider i stället för att skära. Det blir varmt, ytan blir sämre${M.tsoft?' och plasten kan smälta':M.wood?' och träet får brännmärken':M.steel?' och materialet kan deformationshärdna':''}. Öka matningen.`);
   const fam=famOf(type),rg=(M.vc&&M.vc[fam])||[50,300];
   let frac=p.cool?.05:.16;if(vc>rg[1])frac*=1+(vc/rg[1]-1)*3;if(hm<.008)frac*=2;
   // gnidning: eggen plöjer och glider i stället för att skära. Friktionen (μ ≈ 0,6 mot en normalkraft på cirka 200 N per mm
@@ -133,6 +137,8 @@ function baseColor(M){
   const id=M.id||'';
   const P={'pom-c':[.95,.95,.93],'pa6':[.93,.9,.8],'pe-uhmw':[.97,.97,.96],'pp':[.94,.94,.9],'peek':[.79,.69,.53],'pmma':[.86,.91,.94],'pc':[.84,.89,.92],'pvc-u':[.48,.51,.54],'ptfe':[.98,.98,.97],'hardplast':[.2,.2,.22]};
   if(P[id])return P[id];
+  const W={'furu':[.86,.72,.5],'bjork':[.9,.8,.62],'ek':[.72,.56,.36],'valnot':[.45,.32,.22],'mdf':[.68,.55,.4],'plywood':[.88,.77,.58]};
+  if(W[id])return W[id];
   if(M.kat==='Plaster')return [.93,.92,.88];
   if(/^cu-/.test(id))return [.88,.53,.38];
   if(/^cuzn/.test(id))return [.87,.73,.42];
@@ -145,7 +151,7 @@ function baseColor(M){
   return [.58,.6,.62];
 }
 /* ytans karaktär: metaller blanka och reflekterande, plaster matta */
-function surface(M){const id=M.id||'';if(M.kat==='Plaster')return {metal:0,rough:id==='pmma'||id==='pc'?.25:.55};
+function surface(M){const id=M.id||'';if(M.wood)return {metal:0,rough:.85};if(M.kat==='Plaster')return {metal:0,rough:id==='pmma'||id==='pc'?.25:.55};
   if(M.grupp==='K')return {metal:.5,rough:.55};if(M.base==='al'||/^en-aw/.test(id))return {metal:.7,rough:.32};return {metal:.65,rough:.38};}
 
 

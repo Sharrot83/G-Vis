@@ -8,6 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 #[cfg(windows)]
 mod store;
+mod serial;
 
 /// Filen som ska öppnas i G-vis, tills sidan hämtar den.
 struct Pending(Mutex<Option<PathBuf>>);
@@ -162,13 +163,19 @@ fn main() {
         }))
         .plugin(tauri_plugin_opener::init())
         .manage(Pending(Mutex::new(start)))
+        .manage(serial::Serial(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             gvis_has_pending,
             gvis_take_pending,
             gvis_write_file,
             gvis_is_store,
             gvis_addons,
-            gvis_buy
+            gvis_buy,
+            serial::serial_ports,
+            serial::serial_open,
+            serial::serial_write,
+            serial::serial_read,
+            serial::serial_close
         ])
         .build(tauri::generate_context!())
         .expect("G-vis kunde inte starta")

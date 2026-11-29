@@ -16,6 +16,7 @@
    rho     densitet (kg/mm³), c = specifik värme (J/kg·K), a = värmeledningstal (mm²/s)
    steel   true om ytan får anlöpningsfärger när den blir varm
    bue     true om låg skärhastighet ger påkletning (lösegg), som i aluminium
+   wood    true för trä och träskivor (bränns i stället för att smälta)
    tsoft   plast: temperatur (°C) där materialet börjar mjukna eller smälta vid bearbetning
    fz      faktor på appens normala tandmatning (1 = som vanligt stål/aluminium)
    vc      riktvärden för skärhastighet (m/min) per verktygsfamilj, hårdmetall om inget annat sägs
@@ -170,6 +171,24 @@ window.SPANLEX_MATERIAL={v:2,materials:[
 {id:'hardplast',kat:'Plaster',under:'Härdplaster',mg:26,grupp:'N',typ:'Härdplast',EN:{namn:'Härdplast',nr:'',std:''},ISO:{namn:'',std:''},SS:{nr:''},alias:['HARDPLAST','BAKELIT','PF','EPOXI','EP','GLASFIBERLAMINAT'],base:'al',
  kc1:300,mc:.2,rho:1.8e-6,c:1100,a:.2,steel:false,tsoft:250,fz:1.2,hb:0,
  vc:{mill:[100,400],face:[150,500],spot:[40,150],drill:[40,150],tap:[8,30],ream:[15,90],bore:[80,350]},info:'Härdplaster, till exempel fenolplast (bakelit) och epoxilaminat. Smälter inte men bränns vid för hög värme. Glasfyllda sorter sliter mycket och dammet ska sugas ut.'},
+{id:'furu',kat:'Trä och skivor',under:'Trä',mg:0,grupp:'N',typ:'Trä, furu',EN:{namn:'Furu',nr:'',std:''},ISO:{namn:'',std:''},SS:{nr:''},alias:['TALL','PINE','BARRVED'],base:'al',
+ kc1:45,mc:.2,rho:.52e-6,c:1700,a:.15,steel:false,wood:true,fz:1.6,hb:0,
+ vc:{mill:[200,1500],face:[300,2000],spot:[100,600],drill:[80,500],tap:[10,40],ream:[50,300],bore:[150,900]},info:'Mjukt barrträ med kåda. Lätt att fräsa men fibrerna slits lätt upp. Vassa verktyg och hög matning ger rena kanter.'},
+{id:'bjork',kat:'Trä och skivor',under:'Trä',mg:0,grupp:'N',typ:'Trä, björk',EN:{namn:'Björk',nr:'',std:''},ISO:{namn:'',std:''},SS:{nr:''},alias:['BIRCH'],base:'al',
+ kc1:65,mc:.2,rho:.65e-6,c:1700,a:.15,steel:false,wood:true,fz:1.5,hb:0,
+ vc:{mill:[200,1500],face:[300,2000],spot:[100,600],drill:[80,500],tap:[10,40],ream:[50,300],bore:[150,900]},info:'Ljust och jämnt lövträ. Tål fina detaljer och ger släta ytor.'},
+{id:'ek',kat:'Trä och skivor',under:'Trä',mg:0,grupp:'N',typ:'Trä, ek',EN:{namn:'Ek',nr:'',std:''},ISO:{namn:'',std:''},SS:{nr:''},alias:['OAK'],base:'al',
+ kc1:85,mc:.2,rho:.72e-6,c:1700,a:.16,steel:false,wood:true,fz:1.3,hb:0,
+ vc:{mill:[200,1300],face:[300,1800],spot:[100,600],drill:[80,450],tap:[10,40],ream:[50,300],bore:[150,800]},info:'Hårt lövträ med grova porer. Bränns lätt vid för låg matning.'},
+{id:'valnot',kat:'Trä och skivor',under:'Trä',mg:0,grupp:'N',typ:'Trä, valnöt',EN:{namn:'Valnöt',nr:'',std:''},ISO:{namn:'',std:''},SS:{nr:''},alias:['WALNUT'],base:'al',
+ kc1:75,mc:.2,rho:.64e-6,c:1700,a:.15,steel:false,wood:true,fz:1.4,hb:0,
+ vc:{mill:[200,1400],face:[300,1900],spot:[100,600],drill:[80,450],tap:[10,40],ream:[50,300],bore:[150,800]},info:'Mörkt och tätt lövträ. Bra till skyltar och V-carving.'},
+{id:'mdf',kat:'Trä och skivor',under:'Skivor',mg:0,grupp:'N',typ:'Skiva, MDF',EN:{namn:'MDF',nr:'',std:'EN 622-5'},ISO:{namn:'',std:''},SS:{nr:''},alias:['TRÄFIBERSKIVA','HDF'],base:'al',
+ kc1:60,mc:.2,rho:.75e-6,c:1700,a:.12,steel:false,wood:true,fz:1.5,hb:0,
+ vc:{mill:[250,1600],face:[300,2000],spot:[100,600],drill:[80,500],tap:[10,40],ream:[50,300],bore:[150,900]},info:'Jämn fiberskiva utan ådring. Lätt att fräsa men dammar mycket och sliter på verktyget av limmet.'},
+{id:'plywood',kat:'Trä och skivor',under:'Skivor',mg:0,grupp:'N',typ:'Skiva, björkplywood',EN:{namn:'Björkplywood',nr:'',std:'EN 636'},ISO:{namn:'',std:''},SS:{nr:''},alias:['PLYWOOD','KRYSSFANER','FANER'],base:'al',
+ kc1:70,mc:.2,rho:.68e-6,c:1700,a:.15,steel:false,wood:true,fz:1.4,hb:0,
+ vc:{mill:[200,1500],face:[300,2000],spot:[100,600],drill:[80,500],tap:[10,40],ream:[50,300],bore:[150,900]},info:'Limmade faner i korsvisa lager. Stark och formstabil. En kompressionsfräs ger rena kanter på båda sidor.'},
 {id:'ti6al4v',kat:'Titan',under:'Titanlegeringar',mg:0,grupp:'S',typ:'Titanlegering',EN:{namn:'TiAl6V4',nr:'3.7165',std:'EN 3311'},ISO:{namn:'Ti-6Al-4V',std:'ISO 5832-3'},SS:{nr:''},alias:['TI6AL4V','GRADE 5','TITAN'],base:'st',
  kc1:1450,mc:.23,rho:4.43e-6,c:560,a:2.9,steel:true,fz:.7,hb:330,
  vc:{mill:[25,90],face:[30,110],spot:[10,40],drill:[15,50],tap:[2,8],ream:[3,15],bore:[25,80]},info:'Lätt och starkt men leder värme dåligt, så värmen stannar i skäret. Låg skärhastighet, rikligt med kylvätska och jämn matning.'}

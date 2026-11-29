@@ -12,6 +12,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
+# seriell port till hobbymaskiner (GRBL)
+serialport = { version = "4.6", default-features = false }
 
 # Microsoft Store: köpta tillägg och köp
 [target.'cfg(windows)'.dependencies]
