@@ -3619,10 +3619,19 @@ ta.addEventListener('scroll',()=>{
 });
 updateCodeView();
 
-const SILENT_G = new Set([61,64,68,69]); // recognized modal functions without visual effect
-const CANNED_CYCLES = new Set([73,74,76,81,82,83,84,85,86,87,88,89]);
+const SILENT_G = new Set([61,64,68,69,5.1,8,9,61.1,63,15,50.1,103,187,28.1,30.1,96,97,40.1,41.1,42.1,11,22,23,94]); // recognized modal functions without visual effect
+/* kända koder som inte simuleras: de körs inte, men ger bara en gul notis, inte ett fel */
+const NOTE_G = {10:'G10 skriver till styrningens offsettabeller. G-vis använder verktygslådan och nollpunkterna i inspektören.',37:'G37 mäter verktyget automatiskt. Det görs inte i G-vis.',
+  31:'G31 är en mätprobsrörelse. Den visas som en vanlig G1.',38.2:'G38.2 är en mätprobsrörelse. Den visas som en vanlig G1.',38.3:'G38.3 är en mätprobsrörelse. Den visas som en vanlig G1.',
+  65:'G65 anropar ett makro. Makron körs inte i G-vis.',47:'G47 (gravyr av text) simuleras inte.',150:'G150 (allmän ficka) simuleras inte.',51:'G51 (skalning) simuleras inte. Banan visas i skala 1:1.',
+  50:'G50 stänger av skalning.',51.1:'G51.1 (spegling) simuleras inte.',100:'G100 stänger av spegling.',101:'G101 (spegling) simuleras inte.',16:'G16 (polära koordinater) simuleras inte. X och Y läses som vanliga koordinater.',
+  7.1:'G7.1 (cylindrisk interpolation) simuleras inte.',112:'G112 (polär interpolation) simuleras inte.',113:'G113 stänger av polär interpolation.',
+  43.4:'G43.4 (verktygsspetsstyrning, 5 axlar) simuleras inte.',234:'G234 (verktygsspetsstyrning, 5 axlar) simuleras inte.',254:'G254 (dynamisk nollpunkt, 5 axlar) simuleras inte.',255:'G255 stänger av dynamisk nollpunkt.',
+  268:'G268 (lutat arbetsplan) simuleras inte.',269:'G269 stänger av lutat arbetsplan.',68.2:'G68.2 (lutat arbetsplan) simuleras inte.',53.1:'G53.1 (verktygsaxel mot lutat plan) simuleras inte.',141:'G141 (3D-kompensering) simuleras inte.',
+  93:'G93 (inverterad tidsmatning) simuleras inte. Cykeltiden kan bli fel.',107:'G107 (cylindrisk avbildning) simuleras inte.',143:'G143 (längdkompensering för 5 axlar) simuleras inte.',70:'G70–G72 är hålbilder på Hass. Välj dialekten Hass för att se hålen.',71:'G70–G72 är hålbilder på Hass. Välj dialekten Hass för att se hålen.',72:'G70–G72 är hålbilder på Hass. Välj dialekten Hass för att se hålen.',174:'G174 (gängning moturs, inte vertikal) simuleras inte.',186:'G186 (omvänd gängning med drivet verktyg) simuleras inte.'};
+const CANNED_CYCLES = new Set([73,74,76,81,82,83,84,85,86,87,88,89,184]);
 // Cycles that are expanded into real moves (the rest only produce a warning).
-const CYCLES_SUPPORTED = new Set([73,74,81,82,83,84]);
+const CYCLES_SUPPORTED = new Set([73,74,76,81,82,83,84,85,86,87,88,89,184]);
 const CYCLE_CLEARANCE = 1; // mm: G83 re-entry clearance above the last peck, and G73 chip-break retract
 const KNOWN_G = new Set([0,1,2,3,4,17,18,19,20,21,28,30,40,41,42,43,49,53,54,55,56,57,58,59,80,90,91,92,92.1,94,61,64,15,69,50]);
 const SUPPORTED_WORDS = new Set(['N','O','G','M','X','Y','Z','I','J','K','R','F','S','T','D','H','L','P','Q']);
@@ -3765,6 +3774,7 @@ function parseGcode(text) {
   let cycleParams={};          // modal data of the active canned cycle (Z, R, Q in mm, P in ms) — kept until G80
   let cycleInitialZ=0;         // program Z where the cycle was commanded ("initial level", G98 returns here)
   let retractInitial=true;     // G98 (default) = back to initial level, G99 = back to the R plane
+  let feedRev=false, arcAbs=false;   // G95 matning per varv, G90.1 absoluta bågcentrum
   let pendingDwellSec=0;
   let pendingStopBefore=null;
   let totalLength=0;
@@ -3875,6 +3885,9 @@ function parseGcode(text) {
       const zNow=programFromMachine().z;
       const rz = absolute ? R : cycleInitialZ+R;     // incremental: R is measured from the initial level
       const bottom = absolute ? Zb : rz+Zb;          // incremental: Z is measured from the R plane
+      if (g===87) {                                  // bakåtborrning: snabbt ned till R under detaljen, matning upp till Z
+        go(0,x,y,zNow); go(0,x,y,rz); const sg=go(1,x,y,bottom); if (sg) sg.cycleHole=true; go(0,x,y,rz); go(0,x,y,retractInitial?Math.max(cycleInitialZ,bottom):bottom); continue;
+      }
       if (!(bottom < rz-1e-9)) {
         warnings.push('Rad '+L1+': borrcykel G'+g+': hålbotten (Z) ligger inte under returplanet (R); inget hål borras.');
         return {built};
@@ -3908,9 +3921,13 @@ function parseGcode(text) {
           }
         }
       }
-      else if (g===84 || g===74) { feed(bottom); dwell(); go(1,x,y,rz); }   // tapping: feed in, feed out at the same feed
+      else if (g===84 || g===74 || g===184) { feed(bottom); dwell(); go(1,x,y,rz); }   // tapping: feed in, feed out at the same feed
+      else if (g===85) { feed(bottom); go(1,x,y,rz); }                    // urborrning: matning ned och upp
+      else if (g===89) { feed(bottom); dwell(); go(1,x,y,rz); }           // urborrning med väntetid, matning upp
+      else if (g===86 || g===76) { feed(bottom); dwell(); }               // spindelstopp eller orientering i botten, snabbt upp
+      else if (g===88) { feed(bottom); dwell(); }                         // väntetid, sedan upp
       const retractZ = retractInitial ? Math.max(cycleInitialZ,rz) : rz;
-      if (g===84 || g===74) { if (retractInitial) go(0,x,y,retractZ); }     // already back at R
+      if (g===84 || g===74 || g===184 || g===85 || g===89) { if (retractInitial) go(0,x,y,retractZ); }     // already back at R
       else go(0,x,y,retractZ);
     }
     return {built};
@@ -3964,7 +3981,7 @@ function parseGcode(text) {
 
     const compBefore={mode:cutterCompMode,D:cutterCompD,radius:cutterCompRadius};
     let compCommand=null, doReferenceReturn=false, doG92=false, doG92Cancel=false, g53Line=false;
-    let lineHasDwell=false, cycleCommand=null;
+    let lineHasDwell=false, cycleCommand=null, doG52=false, circPocket=null, boltCmd=null;
     for (const g of gCodes) {
       if (g===20) units=25.4;
       else if (g===21) units=1;
@@ -3986,11 +4003,21 @@ function parseGcode(text) {
       else if (g===99) retractInitial=false;
       else if (CANNED_CYCLES.has(g)) { cannedCycleActive=g; cycleCommand=g; }
       else if (SILENT_G.has(g)) { /* recognized but no visual effect */ }
+      else if (g===95) feedRev=true;
+      else if (Math.abs(g-90.1)<1e-9) arcAbs=true;
+      else if (Math.abs(g-91.1)<1e-9) arcAbs=false;
+      else if (g===52) doG52=true;
+      else if (g===12 || g===13) circPocket=g;
+      else if ((g===70 || g===71 || g===72) && window.RITA_DIALECT==='haas') boltCmd=g;
+      else if ((g>=110 && g<=129 && (window.RITA_DIALECT==='haas' || (g!==112 && g!==113))) || g===154 || Math.abs(g-54.1)<1e-9) { currentWCS=1; cautions.push('Rad '+(lineNo+1)+': G'+g+(Number.isFinite(w.P)?' P'+w.P:'')+' är en extra nollpunkt. G-vis använder G54 för den.'); }
+      else if (Object.prototype.hasOwnProperty.call(NOTE_G,g)) { cautions.push('Rad '+(lineNo+1)+': '+NOTE_G[g]); if (g===31 || Math.abs(g-38.2)<1e-9 || Math.abs(g-38.3)<1e-9) motion=1; }
       else if (!KNOWN_G.has(g)) warnings.push('Rad '+(lineNo+1)+': okänd/ej stödd G-kod G'+g+' — ignoreras.');
     }
 
     if (Number.isFinite(w.F)) { curF=w.F; curFeedMmPerMin=w.F*units; }
     if (Number.isFinite(w.S)) curS=w.S;
+    if (feedRev && curF!=null) curFeedMmPerMin=curF*units*(curS||0);
+    else if (!feedRev && curF!=null && gCodes.includes(94)) curFeedMmPerMin=curF*units;
     if (Number.isFinite(w.T)) currentTool=w.T;
     if (Number.isFinite(w.H)) lengthCompH=w.H;
     if (Number.isFinite(w.D)) cutterCompD=w.D;
@@ -4029,6 +4056,52 @@ function parseGcode(text) {
       continue;
     }
 
+    /* G52: lokal nollpunkt, förskjuten från den aktiva (X0 Y0 Z0 tar bort förskjutningen) */
+    if (doG52) {
+      for (const axis of ['X','Y','Z']) if (Number.isFinite(w[axis])) g92Offset[axis.toLowerCase()]=w[axis]*units;
+      if (stopCode) pendingStopBefore=stopCode;
+      if (endCode) { endedBy={code:endCode,line:lineNo+1}; break; }
+      continue;
+    }
+    /* G12/G13 (Hass): rund ficka från mitten. I = första radien (eller färdig radie utan K), K = färdig radie, Q = steg, Z = djup, D = verktygets radieregister */
+    if (circPocket) {
+      const L1=lineNo+1,c0=programFromMachine(),cw=circPocket===12;
+      const dTool=toolByNumber(Number.isFinite(w.D)?w.D:activeTool),tr=dTool?dTool.d/2:0;
+      const I=Number.isFinite(w.I)?w.I*units:null,K=Number.isFinite(w.K)?w.K*units:null,Q=Number.isFinite(w.Q)?w.Q*units:null;
+      if (I==null) warnings.push('Rad '+L1+': G'+circPocket+' saknar I (radien).');
+      else {
+        const radii=[];if (K!=null&&Q>0) { for (let r=I;r<K-1e-6&&radii.length<200;r+=Q) radii.push(r); radii.push(K); } else radii.push(K!=null?K:I);
+        const opts={lineNo:L1,raw,gCodes,mCodes,w,plane:17,compMode:0,compRadius:0,compD:null,compTransitionKind:null,arcWords:{}};
+        const go=(type,px,py,pz,aw)=>{const tgt=machineFromProgram({x:px,y:py,z:pz});const sg=buildAndPush(type,pos,tgt,Object.assign({},opts,{arcWords:aw||{}}));pos=tgt;return sg;};
+        const zc=Number.isFinite(w.Z)?(absolute?w.Z*units:c0.z+w.Z*units):c0.z;
+        if (Math.abs(zc-c0.z)>1e-9) go(1,c0.x,c0.y,zc);
+        radii.forEach(r=>{const rr=Math.max(0.01,r-tr);go(1,c0.x+rr,c0.y,zc);go(cw?2:3,c0.x+rr,c0.y,zc,{I:-rr,J:0});});
+        go(1,c0.x,c0.y,zc);
+        if (tr===0&&Number.isFinite(w.D)) cautions.push('Rad '+L1+': radieregister D'+w.D+' hittas inte, G'+circPocket+' fräser med verktygets mitt på radien.');
+      }
+      if (stopCode) pendingStopBefore=stopCode;
+      if (endCode) { endedBy={code:endCode,line:lineNo+1}; break; }
+      continue;
+    }
+    /* G70/G71/G72 (Hass): hålbilder med den aktiva borrcykeln. G70 I J L = hålcirkel, G71 I J K L = hålbåge, G72 I J L = hål längs en linje */
+    if (boltCmd) {
+      const L1=lineNo+1;
+      if (!cannedCycleActive||!CYCLES_SUPPORTED.has(cannedCycleActive)) warnings.push('Rad '+L1+': G'+boltCmd+' borrar med den aktiva borrcykeln (till exempel G81). Ingen borrcykel är aktiv.');
+      else {
+        const c0=programFromMachine(),I=(w.I||0)*units,J=(w.J||0)*Math.PI/180,Kd=(w.K||0)*Math.PI/180,L=Math.max(1,Math.round(w.L||1)),pts=[];
+        for (let k=0;k<L;k++) {
+          if (boltCmd===70) { const a=J+k*2*Math.PI/L; pts.push([c0.x+I*Math.cos(a),c0.y+I*Math.sin(a)]); }
+          else if (boltCmd===71) { const a=J+k*Kd; pts.push([c0.x+I*Math.cos(a),c0.y+I*Math.sin(a)]); }
+          else pts.push([c0.x+k*I*Math.cos(J),c0.y+k*I*Math.sin(J)]);
+        }
+        const keep=absolute;absolute=true;
+        pts.forEach(([x,y])=>runCannedCycle(cannedCycleActive,{X:x/units,Y:y/units},lineNo,raw,gCodes,mCodes,false));
+        absolute=keep;
+      }
+      if (stopCode) pendingStopBefore=stopCode;
+      if (endCode) { endedBy={code:endCode,line:lineNo+1}; break; }
+      continue;
+    }
     if (lineHasDwell) {
       if (Number.isFinite(w.P) && w.P>=0) pendingDwellSec += w.P/1000;
       else warnings.push('Rad '+(lineNo+1)+': G4 saknar giltigt P-värde; ingen paus läggs till.');
@@ -4081,6 +4154,7 @@ function parseGcode(text) {
       }
       const arcWords={};
       for (const k of ['I','J','K','R']) if (Number.isFinite(w[k])) arcWords[k]=w[k]*units;
+      if (arcAbs) { const c=programFromMachine(); if ('I' in arcWords) arcWords.I-=c.x; if ('J' in arcWords) arcWords.J-=c.y; if ('K' in arcWords) arcWords.K-=c.z; }
       builtThisLine=buildAndPush(typeForLine,pos,target,{lineNo:lineNo+1,raw,gCodes,mCodes,w,plane,compMode:segCompMode,compRadius:segCompRadius,compD:segCompD,compTransitionKind,arcWords});
       pos=target;
     }
@@ -7099,7 +7173,7 @@ const DICT_G={0:'Snabbtransport till punkten. Ingen bearbetning.',1:'Rak linje m
  53:'Maskinkoordinater i ett block, till exempel G53 Z0 till toppläget.',54:'Arbetsnollpunkt 1 (G54).',55:'Arbetsnollpunkt 2.',56:'Arbetsnollpunkt 3.',57:'Arbetsnollpunkt 4.',58:'Arbetsnollpunkt 5.',59:'Arbetsnollpunkt 6.',
  73:'Höghastighets-peckborrning: korta lyft för spånbrytning. Q = peckdjup.',74:'Vänstergängning (spindel M04).',76:'Finurborrning: spindeln orienteras och verktyget flyttas Q från väggen innan det går upp.',80:'Avbryt borrcykel.',81:'Borrcykel: matning ned till Z, snabbt upp.',82:'Borrcykel med väntetid P i botten.',
  83:'Peckborrning: borrar Q mm, går upp till R för att tömma spånor, fortsätter.',84:'Gängning. F måste vara S × stigning.',85:'Urborrning/brotschning: matning ned och matning upp.',86:'Urborrning med spindelstopp i botten.',89:'Urborrning med väntetid, matning upp.',
- 90:'Absoluta mått från nollpunkten.',91:'Inkrementella mått: förflyttning från aktuell position.',94:'Matning i mm/min.',95:'Matning i mm/varv.',98:'Borrcykel: återgång till startnivån mellan hålen.',99:'Borrcykel: återgång till R-planet mellan hålen.'};
+ 88:'Urborrning med väntetid i botten, sedan upp.',70:'Hålcirkel (Hass) med den aktiva borrcykeln: I = radie, J = startvinkel, L = antal hål.',71:'Hålbåge (Hass): I = radie, J = startvinkel, K = vinkel mellan hålen, L = antal hål.',72:'Hål längs en linje (Hass): I = avstånd, J = vinkel, L = antal hål.',184:'Vänstergängning, omvänd (Hass).',12:'Rund ficka medurs (Hass). I = radie, K = färdig radie, Q = steg, Z = djup.',13:'Rund ficka moturs (Hass). I = radie, K = färdig radie, Q = steg, Z = djup.',52:'Lokal nollpunkt: förskjuter den aktiva nollpunkten. G52 X0 Y0 tar bort förskjutningen.',10:'Skriver till styrningens offsettabeller. Påverkar inte simuleringen.',61:'Exakt stopp i hörnen.',64:'Banutjämning i hörnen.',68:'Vrider koordinatsystemet.',69:'Avbryter vridningen.',187:'Utjämning och noggrannhet (Hass).',103:'Begränsar blockförbearbetningen (Hass).',96:'Konstant skärhastighet (används på svarven).',97:'Fast varvtal.',110:'Extra nollpunkt (Hass G110–G129).',154:'Extra nollpunkt (Hass, P1–P99).',31:'Mätprobsrörelse.',37:'Automatisk mätning av verktyget.',65:'Anropar ett makro.',47:'Gravyr av text (Hass).',150:'Allmän ficka (Hass).',51:'Skalning.',16:'Polära koordinater.',15:'Polära koordinater av.',93:'Inverterad tidsmatning.',90:'Absoluta mått från nollpunkten.',91:'Inkrementella mått: förflyttning från aktuell position.',94:'Matning i mm/min.',95:'Matning i mm/varv.',98:'Borrcykel: återgång till startnivån mellan hålen.',99:'Borrcykel: återgång till R-planet mellan hålen.'};
 const DICT_M={0:'Programstopp. Starta igen med cykelstart.',1:'Valfritt stopp (om knappen är på).',2:'Programslut.',3:'Spindel medurs.',4:'Spindel moturs.',5:'Spindelstopp.',6:'Verktygsbyte till T-numret.',8:'Kylvätska på.',9:'Kylvätska av.',19:'Spindelorientering.',29:'Stelgängning på (Fanuc, före G84).',30:'Programslut och återspolning.',97:'Lokalt underprogram (Hass). P = N-nummer att hoppa till.',98:'Anropa underprogram. P = O-nummer, L = antal gånger.',99:'Slut på underprogram, tillbaka till anropet.'};
 const DICT_A={X:'X-position',Y:'Y-position',Z:'Z-position (höjd)',I:'Bågcentrum i X, räknat från startpunkten',J:'Bågcentrum i Y, räknat från startpunkten',K:'Bågcentrum i Z, eller antal upprepningar i en cykel',R:'Radie för bågen, eller R-planet i en borrcykel',F:'Matning (mm/min)',S:'Spindelvarvtal (varv/min)',T:'Verktygsnummer',H:'Längdregister (G43)',D:'Radieregister (G41/G42)',Q:'Peckdjup (G73/G83) eller skift (G76)',P:'Väntetid, eller program-/radnummer (M98/M97)',L:'Antal upprepningar',N:'Radnummer',O:'Programnummer'};
 const DICT_ISO={70:'Mått i tum (ISO/DIN). Skrivs i programmets början.',71:'Mått i millimeter (ISO/DIN). Skrivs i programmets början, ofta på %-raden.',30:'Råämnets minpunkt (Heidenhain ISO), till exempel G30 G17 X+0 Y+0 Z-40.',31:'Råämnets maxpunkt (Heidenhain ISO), till exempel G31 G90 X+100 Y+100 Z+0.',99:'Med T: verktygsdefinition (Heidenhain ISO), L = längd, R = radie. Utan T: återgång till R-planet i borrcykel.',79:'Cykelanrop (Heidenhain). Stöds inte av simuleringen.',24:'Fas mellan två konturelement (Heidenhain ISO).',25:'Hörnrundning med radie R (Heidenhain ISO).',26:'Tangentiell inkörning till konturen (Heidenhain ISO).',27:'Tangentiell utkörning från konturen (Heidenhain ISO).'};
