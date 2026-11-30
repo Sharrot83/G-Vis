@@ -5340,7 +5340,7 @@ function playFrom(startTime=0, singleStep=false) {
     const shownSeg=Math.min(paths.length,pos.segIndex+(pos.t>=0.999?1:0));
     scrubSlider.value=shownSeg;
     scrubLabel.textContent=shownSeg+' / '+paths.length;
-    setPlayingLine(paths[pos.segIndex].line);
+    setPlayingLine(paths[pos.segIndex].pline||paths[pos.segIndex].line);
     setActiveToolDisplay(paths[pos.segIndex].T);
     render(pos,false);
   }
@@ -5469,7 +5469,7 @@ scrubSlider.addEventListener('input', ()=>{
   animationIndex=(v>=paths.length)?null:v;
   scrubLabel.textContent=v+' / '+paths.length;
   if (v>0 && v<=paths.length) {
-    setPlayingLine(paths[v-1].line);
+    setPlayingLine(paths[v-1].pline||paths[v-1].line);
     setActiveToolDisplay(paths[v-1].T);
   } else {
     setPlayingLine(null);
@@ -5493,7 +5493,11 @@ lineNumbersEl.addEventListener('click', (e) => {
   // clicking e.g. line 500 jumps to whatever move actually happens there
   // or just after it.
   let segIdx = paths.length;
-  for (let i=0;i<paths.length;i++) {
+  // raden har en egen rörelse, eller är en del av en profil som en cykel kör (G71/G70 på svarven): gå dit
+  let own = paths.findIndex(p => p.line === lineNo);
+  if (own < 0) own = paths.findIndex(p => p.pline === lineNo);
+  if (own >= 0) segIdx = own;
+  else for (let i=0;i<paths.length;i++) {
     if (paths[i].line >= lineNo) { segIdx=i; break; }
   }
   scrubSlider.value = segIdx;
@@ -5501,7 +5505,7 @@ lineNumbersEl.addEventListener('click', (e) => {
   setPlayingLine(lineNo);   // markera raden man klickade på (positionen före rörelsen hör till raden ovanför)
   statusEl.textContent = (segIdx>=paths.length)
     ? 'Rad '+lineNo+' har ingen rörelse efter sig.'
-    : 'Startposition satt till rad '+paths[segIdx].line+' (segment '+(segIdx+1)+'/'+paths.length+'). Tryck Spela, Paus eller Singel block.';
+    : 'Startposition satt till rad '+(paths[segIdx].pline===lineNo?lineNo:paths[segIdx].line)+' (segment '+(segIdx+1)+'/'+paths.length+'). Tryck Spela, Paus eller Singel block.';
 });
 
 toggleOptionalStop.addEventListener('change',()=>{ lastHandledStopId=null; });
@@ -7163,7 +7167,7 @@ function tlBuild(){
   if(TL.length>1&&TL[0].k===0&&TL[0].t1-TL[0].t0<0.5){TL[1].s0=TL[0].s0;TL[1].t0=TL[0].t0;TL.shift();}   // ingen egen ruta för några få startrörelser
   TL.forEach((b,n)=>{
     let name='';if(b.k>0){const raw=L[trig[b.k-1]-1]||'';const c=raw.match(/\(([^)]*)\)/);if(c&&c[1].trim())name=c[1].trim();
-      if(!name){const tn=paths[b.s1].T;const T=toolByNumber(tn);name=T?T.name:(tn!=null?'T'+tn:'Verktygsbyte');}}else name='Programstart';
+      if(!name){const tn=paths[b.s1].T;const T=sv&&window.gvLathe?gvLathe.tool(tn):toolByNumber(tn);name=T?T.name:(tn!=null?'T'+String(tn).padStart(sv?2:1,'0'):'Verktygsbyte');}}else name='Programstart';
     b.name=name;b.c=TLC[n%TLC.length];});
   bar.innerHTML=TL.map((b,n)=>'<button type="button" data-b="'+n+'" style="--c:'+b.c+';flex:'+Math.max(.04,b.t1-b.t0)+' 1 0" title="'+escH(b.name)+' · '+mmss(b.t1-b.t0)+' · rad '+(paths[b.s0].line||'')+'"><s></s><span>'+escH(b.name)+'</span><em>'+mmss(b.t1-b.t0)+'</em></button>').join('');
   bar.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const b=TL[+bt.dataset.b];
@@ -7181,7 +7185,7 @@ function hud(pos){
   let si,pt;if(pos&&pos.point){si=pos.segIndex;pt=pos.point;}else{si=paths.length-1;const sg=paths[si];pt=sg.pts[sg.pts.length-1]||{x:0,y:0,z:0};}
   const sg=paths[si],T=(window.GV_SVARV&&window.gvLathe)?gvLathe.tool(sg.T):toolByNumber(sg.T);
   $('rtHudT').textContent=T?T.name:(sg.T!=null?'T'+sg.T:'Inget verktyg');
-  $('rtHudL').textContent='Rad '+sg.line+': '+lineText(sg.line);
+  $('rtHudL').textContent='Rad '+(sg.pline||sg.line)+': '+lineText(sg.pline||sg.line);
   const z=pt.z||0,F=sg.type===0?'F–':'F'+Math.round(sg.feedMmPerMin||0);
   const fx=v=>(Math.abs(v)<0.005?0:v).toFixed(2);
   if(window.GV_SVARV&&window.gvLathe)$('rtHudP').textContent=gvLathe.hud(pt,sg);else $('rtHudP').textContent='X'+fx(pt.x)+' Y'+fx(pt.y)+' Z'+fx(z)+' · S'+(sg.S||0)+' '+F+' T'+(sg.T??'–');
