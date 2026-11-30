@@ -65,7 +65,7 @@
 "Uppgifter och prov till elever, med tidsgräns och lås":"Assignments and tests for students, with a time limit and lock","Rättning med betyg, kommentarer, intyg och CSV":"Grading with marks, comments, certificates and CSV","Uppgiftsbank från kurserna och utskrivna uppgiftsblad":"Task bank from the courses and printed task sheets",
 "Svarvläget med kurser, exempel och krockkontroll":"Lathe mode with courses, examples and collision checks","DXF och SVG till G-kod, V-carving, text och skyltar":"DXF and SVG to G-code, V-carving, text and signs","Lådor med fingerskarvar, bild till relief och guider":"Finger-joint boxes, image to relief and wizards",
 "Uppspänningsblad, kalkyl per detalj och direkt till GRBL över USB":"Setup sheets, cost per part and direct to GRBL over USB"},
-rx:[[/^Program från (.+)$/,(m,a)=>'Program from '+a],[/^Läs som (.+)$/,(m,a)=>'Read as '+a],
+rx:[[/^Rad (\d+): okänd\/ej stödd G-kod (G[\d.]+) — ignoreras\.$/,(m,n,g)=>'Line '+n+': unknown or unsupported G-code '+g+', ignored.'],[/^Program från (.+)$/,(m,a)=>'Program from '+a],[/^Läs som (.+)$/,(m,a)=>'Read as '+a],
  [/^(MCALL )?CYCLE(\d+) läses som (G\d+)$/,(m,a,b,c)=>(a||'')+'CYCLE'+b+' is read as '+c],[/^Cykeln (.+) simuleras inte\. Raden hoppas över\.$/,(m,a)=>'The cycle '+a+' is not simulated. The line is skipped.'],[/^(\S+) simuleras inte\. Kontrollera raden\.$/,(m,a)=>a+' is not simulated. Check the line.'],
  [/^G28 blir G0 Z([\d.]+) \(G28 i Marlin är referenskörning\)$/,(m,a)=>'G28 becomes G0 Z'+a+' (G28 in Marlin is homing)'],
  [/^(GRBL|Marlin) har ingen radiekompensering \(G41\/G42\)\. (.*)$/,(m,a)=>a+' has no cutter compensation (G41/G42). The toolpath must be offset by the tool radius, for example in the CAM software or with Workshop → Save for hobby machine.'],

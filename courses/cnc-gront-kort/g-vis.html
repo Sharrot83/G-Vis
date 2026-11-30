@@ -3624,7 +3624,7 @@ const CANNED_CYCLES = new Set([73,74,76,81,82,83,84,85,86,87,88,89]);
 // Cycles that are expanded into real moves (the rest only produce a warning).
 const CYCLES_SUPPORTED = new Set([73,74,81,82,83,84]);
 const CYCLE_CLEARANCE = 1; // mm: G83 re-entry clearance above the last peck, and G73 chip-break retract
-const KNOWN_G = new Set([0,1,2,3,4,17,18,19,20,21,28,30,40,41,42,43,49,53,54,55,56,57,58,59,80,90,91,92,92.1]);
+const KNOWN_G = new Set([0,1,2,3,4,17,18,19,20,21,28,30,40,41,42,43,49,53,54,55,56,57,58,59,80,90,91,92,92.1,94,61,64,15,69,50]);
 const SUPPORTED_WORDS = new Set(['N','O','G','M','X','Y','Z','I','J','K','R','F','S','T','D','H','L','P','Q']);
 
 function samePoint3(a,b,tol=1e-6) {

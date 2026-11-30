@@ -141,7 +141,7 @@ const CAM=[
  {id:'makercam',n:'MakerCAM',re:/\bmakercam\b/i},
  {id:'siemens',n:'Siemens NX CAM',re:/\b(siemens\s+nx|nx\s+cam|ug\s*post)\b/i},
  {id:'gvis',n:'G-vis',re:/\(\s*(G-vis|GKODVIZ)/i}];
-const POST=[[/\bgrbl|fluidnc|grblhal|shapeoko|x-?carve|nomad\b/i,'grbl'],[/\bmarlin|mpcnc|lowrider|repetier\b/i,'marlin'],[/\bmach\s*[34]?\b|\buccnc\b|\bplanet-?cnc\b/i,'mach'],[/\bhaa?s\b/i,'haas'],[/\blinuxcnc|\bemc2?\b|pathpilot|tormach/i,'linuxcnc'],[/sinumerik|siemens\s*840|\b840d\b|\b828d\b/i,'sinumerik'],[/heidenhain|\btnc\s*\d|\bdin\s*66025\b/i,'iso'],[/\bfanuc\b|\bbrother\b|\bokuma\b|\bmazak\b|\bdoosan\b/i,'fanuc']];
+const POST=[[/\bgrbl|fluidnc|grblhal|shapeoko|x-?carve|nomad\b/i,'grbl'],[/\bmarlin|mpcnc|lowrider|repetier\b/i,'marlin'],[/\bmach\s*[34]?\b|\buccnc\b|\bplanet-?cnc\b/i,'mach'],[/\b(haas|hass)\b/i,'haas'],[/\blinuxcnc|\bemc2?\b|pathpilot|tormach/i,'linuxcnc'],[/sinumerik|siemens\s*840|\b840d\b|\b828d\b/i,'sinumerik'],[/heidenhain|\btnc\s*\d|\bdin\s*66025\b/i,'iso'],[/\bfanuc\b|\bbrother\b|\bokuma\b|\bmazak\b|\bdoosan\b/i,'fanuc']];
 function headText(code){return code.split('\n').slice(0,60).join('\n');}
 function detect(code){const h=headText(code);let cam=CAM.find(c=>c.re.test(h));if(!cam||cam.id==='gvis')return null;
   const r={cam};
