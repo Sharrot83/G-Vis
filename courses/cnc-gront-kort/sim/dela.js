@@ -103,7 +103,7 @@ window.gvOpenLink=openPacked;
 /* ---------- svarvprogram: svarven finns bara i programmet (tillägget Verkstad) ----------
    I programmet med Verkstad öppnas länken i svarvläget. Annars visas koden, en knapp som öppnar länken i programmet
    (gvis://) och var man hämtar programmet. */
-const STORE_APP='';   // G-vis produkt-id i Microsoft Store (9N…). Tomt = sökning i Store.
+const STORE_APP='9P3BCLC0Q6DT';   // G-vis produkt-id i Microsoft Store
 const STORE_URL=STORE_APP?'https://apps.microsoft.com/detail/'+STORE_APP:'https://apps.microsoft.com/search?query=G-vis';
 const hasLathe=()=>!!(window.gvLathe&&window.gvPro&&gvPro.has&&gvPro.has('verkstad'));
 function openLathe(o,h){
