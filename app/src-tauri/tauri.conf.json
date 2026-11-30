@@ -73,5 +73,14 @@
         "mimeType": "application/x-gvis-aterkoppling"
       }
     ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "gvis"
+        ]
+      }
+    }
   }
 }

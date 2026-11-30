@@ -23,6 +23,7 @@ if(!document.getElementById('gx-css')){const c=document.createElement('style');c
 .gx-drop{position:fixed;inset:0;z-index:950;display:none;align-items:center;justify-content:center;background:rgba(10,14,20,.6);pointer-events:none}
 .gx-drop.on{display:flex}.gx-drop div{border:3px dashed var(--accent);border-radius:16px;padding:40px 56px;background:var(--panel);color:var(--text);font:600 20px system-ui,sans-serif;text-align:center}
 .gx-drop small{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:6px}
+.gx-code{white-space:pre;overflow:auto;max-height:280px;background:#0b0f14;color:#e6edf3;padding:10px;border-radius:6px;font:12px ui-monospace,monospace;margin:8px 0}
 .gx-link{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;padding:8px;border:1.5px solid var(--border);border-radius:6px;background:var(--panel2);color:var(--text);resize:none;height:84px;word-break:break-all}`;document.head.appendChild(c);}
 let zTop=700;
 const win=window.gvWin=window.gvWin||function(title,html,o){o=o||{};const W=document.createElement('div');W.className='ed-win gp-win';W.setAttribute('role','dialog');W.setAttribute('aria-modal','true');W.style.zIndex=++zTop;
@@ -61,9 +62,8 @@ function usedTools(code){const used=new Set();code.split('\n').forEach(l=>{const
   return toolTable.filter(x=>used.has(Number(x.t)));}
 async function shareLink(){const code=ta.value;
   const o={v:1,c:code,d:window.RITA_DIALECT||'fanuc',n:(window.gvFile&&gvFile.name)||'program.gvis',tl:usedTools(code)};
-  if(!stockSize.auto)o.s=stockSize;
-  if(typeof phSettings!=='undefined'&&phSettings.mat)o.m=phSettings.mat;
-  if(window.GV_SVARV)o.sv=1;
+  if(window.GV_SVARV&&window.gvLathe){o.sv=1;o.ls=gvLathe.stock;o.ld=gvLathe.dl;delete o.tl;delete o.d;}
+  else{if(!stockSize.auto)o.s=stockSize;if(typeof phSettings!=='undefined'&&phSettings.mat)o.m=phSettings.mat;}
   const web=/^https?:$/.test(location.protocol)&&!/(^|\.)tauri\.localhost$/.test(location.hostname)&&!(window.cncI18n&&cncI18n.app);
   const base=web?location.origin+location.pathname:SITE;
   return base+'#g='+await pack(o);}
@@ -82,9 +82,12 @@ async function shareWin(){
 window.gvShare={link:shareLink,win:shareWin};
 
 async function openShared(){const m=location.hash.match(/^#g=([A-Za-z0-9_-]+)$/);if(!m)return;
-  let o;try{o=await unpack(m[1]);}catch(e){toast('Länken går inte att läsa','Den kan ha blivit avkortad när den skickades. Be om filen i stället.');return;}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  await openPacked(m[1]);}
+async function openPacked(h){let o;try{o=await unpack(h);}catch(e){toast('Länken går inte att läsa','Den kan ha blivit avkortad när den skickades. Be om filen i stället.');return;}
   if(!o||typeof o.c!=='string')return;
+  if(o.sv)return openLathe(o,h);
+  if(window.gvLathe&&gvLathe.on)try{gvLathe.setMode(false);}catch(e){}
   const before={code:ta.value,dialect:window.RITA_DIALECT,stock:JSON.parse(JSON.stringify(stockSize))};
   if(Array.isArray(o.tl)&&o.tl.length){const add=normalizeTools(JSON.parse(JSON.stringify(o.tl)));add.forEach(n=>{const i=toolTable.findIndex(x=>Number(x.t)===Number(n.t));if(i>=0)toolTable[i]=n;else toolTable.push(n);});
     toolTable.sort((a,b)=>Number(a.t)-Number(b.t));saveJSON('gkodviz_tools_v1',toolTable);try{renderToolTable();}catch(e){}}
@@ -96,6 +99,36 @@ async function openShared(){const m=location.hash.match(/^#g=([A-Za-z0-9_-]+)$/)
   toast('Delat program öppnat',esc(t('Programmet har'))+' '+lines+' '+esc(t('rader'))+'. '+esc(t('Tryck Spela för att se det fräsas.')),
     before.code.trim()&&before.code!==o.c?[{l:'Spela',pri:1,a:()=>{const b=document.getElementById('playBtn');b&&b.click();}},{l:'Tillbaka till min kod',a:()=>{Object.assign(stockSize,before.stock);saveJSON('gkodviz_stocksize_v1',stockSize);if(window.ritaSetDialect)ritaSetDialect(before.dialect,true);loadTextIntoEditor(before.code);statusEl.textContent=t('Din kod är tillbaka.');}}]
     :[{l:'Spela',pri:1,a:()=>{const b=document.getElementById('playBtn');b&&b.click();}}],20000);}
+window.gvOpenLink=openPacked;
+/* ---------- svarvprogram: svarven finns bara i programmet (tillägget Verkstad) ----------
+   I programmet med Verkstad öppnas länken i svarvläget. Annars visas koden, en knapp som öppnar länken i programmet
+   (gvis://) och var man hämtar programmet. */
+const STORE_APP='';   // G-vis produkt-id i Microsoft Store (9N…). Tomt = sökning i Store.
+const STORE_URL=STORE_APP?'https://apps.microsoft.com/detail/'+STORE_APP:'https://apps.microsoft.com/search?query=G-vis';
+const hasLathe=()=>!!(window.gvLathe&&window.gvPro&&gvPro.has&&gvPro.has('verkstad'));
+function openLathe(o,h){
+  if(hasLathe()){try{if(!gvLathe.on)gvLathe.setMode(true);if(o.ld)gvLathe.setDl(o.ld,true);gvLathe.setStock(o.ls);}catch(e){console.error(e);}
+    loadTextIntoEditor(o.c);try{drawFromText(true);}catch(e){}
+    toast('Delat svarvprogram öppnat',esc(t('Programmet har'))+' '+o.c.split('\n').length+' '+esc(t('rader'))+'. '+esc(t('Tryck Spela för att se det svarvas.')),[{l:'Spela',pri:1,a:()=>{const b=document.getElementById('playBtn');b&&b.click();}}],20000);return;}
+  const app=!!(window.cncI18n&&cncI18n.app),st=o.ls||{};
+  const W=win('Svarvprogram','<p><b>'+esc(t('Det här är ett program för svarven.'))+'</b> '+esc(t(app?'Svarven ingår i tillägget Verkstad. Med tillägget öppnas länken direkt i svarvläget.':'Svarven finns i G-vis-programmet för Windows, i tillägget Verkstad. Har du programmet öppnas länken där.'))+'</p>'
+   +(st.d?'<p class="gp-muted">'+esc(t('Ämne'))+': Ø'+esc(st.d)+' × '+esc(st.l)+' mm'+(o.ld?' · '+esc(t('Dialekt'))+': '+esc(({haas:'Hass',fanuc:'Fanuc',linuxcnc:'LinuxCNC',iso:'ISO (DIN 66025)'})[o.ld]||o.ld):'')+'</p>':'')
+   +'<pre class="gx-code" aria-label="'+esc(t('Koden'))+'">'+esc(o.c.split('\n').slice(0,60).join('\n'))+(o.c.split('\n').length>60?'\n…':'')+'</pre>'
+   +'<div class="gp-btns">'+(app?'<button type="button" class="pri" id="gxAdd">'+esc(t('Visa tilläggen'))+'</button>':'<button type="button" class="pri" id="gxApp">'+esc(t('Öppna i G-vis'))+'</button><button type="button" id="gxStore">'+esc(t('Hämta G-vis från Microsoft Store'))+'</button>')
+   +'<button type="button" id="gxNc">'+esc(t('Ladda ned koden (.nc)'))+'</button><button type="button" id="gxCp">'+esc(t('Kopiera koden'))+'</button></div>'
+   +(app?'':'<p class="gp-muted">'+esc(t('Öppna i G-vis fungerar när programmet är installerat. Händer inget, hämta programmet först.'))+'</p>'),{w:640});
+  const q=W.q;
+  if(q('#gxApp'))q('#gxApp').onclick=()=>{location.href='gvis://open?g='+h;};
+  if(q('#gxStore'))q('#gxStore').onclick=()=>{(window.cncI18n&&cncI18n.openExternal)?cncI18n.openExternal(STORE_URL):window.open(STORE_URL,'_blank','noopener');};
+  if(q('#gxAdd'))q('#gxAdd').onclick=()=>{W.close();if(window.gvCompare)gvCompare();};
+  q('#gxNc').onclick=()=>{const b=new Blob([o.c],{type:'text/plain'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=String(o.n||'svarv').replace(/\.[a-z]+$/i,'')+'.nc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);};
+  q('#gxCp').onclick=async()=>{try{await navigator.clipboard.writeText(o.c);q('#gxCp').textContent=t('Kopierad ✓');}catch(e){}};}
+/* programmet: en gvis://-länk (från knappen ovan) skickas hit av programmet */
+if(window.__TAURI__&&window.__TAURI__.core){const T=window.__TAURI__;
+  const take=async()=>{let u=null;try{u=await T.core.invoke('gvis_take_link');}catch(e){return;}if(!u)return;const m=String(u).match(/[?#&]g=([A-Za-z0-9_-]+)/);if(m)openPacked(m[1]);};
+  /* vänta tills tilläggen har laddats, så att svarven finns om den är köpt */
+  let n=0;const wait=()=>{if((window.gvPro&&gvPro.refreshed!==false)||++n>30){setTimeout(take,window.gvPro?600:0);return;}setTimeout(wait,150);};wait();
+  try{T.event.listen('gvis-link',take);}catch(e){}}
 window.addEventListener('hashchange',openShared);
 
 /* ---------- dra in en fil var som helst ---------- */

@@ -10,7 +10,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
-tauri-plugin-single-instance = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# gvis://-länkar (delade program) öppnas i programmet
+tauri-plugin-deep-link = "2"
 serde = { version = "1", features = ["derive"] }
 # seriell port till hobbymaskiner (GRBL)
 serialport = { version = "4.6", default-features = false }

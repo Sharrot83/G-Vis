@@ -13,6 +13,28 @@ mod serial;
 /// Filen som ska öppnas i G-vis, tills sidan hämtar den.
 struct Pending(Mutex<Option<PathBuf>>);
 
+/// En gvis://-länk (delat program) som ska öppnas, tills sidan hämtar den.
+struct Link(Mutex<Option<String>>);
+
+fn link_arg(args: &[String]) -> Option<String> {
+    args.iter().find(|a| a.to_ascii_lowercase().starts_with("gvis:")).cloned()
+}
+
+/// Lägger länken i kön, tar fram fönstret och säger till sidan.
+fn open_link(app: &AppHandle, url: String) {
+    *app.state::<Link>().0.lock().unwrap() = Some(url);
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    let _ = app.emit("gvis-link", ());
+}
+
+#[tauri::command]
+fn gvis_take_link(state: tauri::State<Link>) -> Option<String> {
+    state.0.lock().unwrap().take()
+}
+
 #[derive(serde::Serialize)]
 struct OpenFile {
     path: String,
@@ -147,10 +169,15 @@ async fn gvis_buy(window: tauri::WebviewWindow, store_id: String) -> Result<Stri
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let start = gvis_arg(&args, None);
+    let start_link = link_arg(&args);
 
     tauri::Builder::default()
         // Bara ett G-vis åt gången: dubbelklickar man på en fil när G-vis redan är igång öppnas den där.
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            if let Some(u) = link_arg(&argv) {
+                open_link(app, u);
+                return;
+            }
             match gvis_arg(&argv, Some(&cwd)) {
                 Some(p) => open_path(app, p),
                 None => {
@@ -161,12 +188,15 @@ fn main() {
                 }
             }
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Pending(Mutex::new(start)))
+        .manage(Link(Mutex::new(start_link)))
         .manage(serial::Serial(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             gvis_has_pending,
             gvis_take_pending,
+            gvis_take_link,
             gvis_write_file,
             gvis_is_store,
             gvis_addons,
@@ -183,6 +213,10 @@ fn main() {
             // macOS skickar filen som en händelse i stället för som ett argument.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = &_event {
+                if let Some(u) = urls.iter().find(|u| u.scheme() == "gvis") {
+                    open_link(_app, u.to_string());
+                    return;
+                }
                 if let Some(p) = urls
                     .iter()
                     .filter_map(|u| u.to_file_path().ok())
