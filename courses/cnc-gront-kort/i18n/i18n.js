@@ -7,14 +7,21 @@
 const KEY='cnc-sprak';
 let app=!!(window.__TAURI__||window.__TAURI_INTERNALS__)||/[?&]app=1/.test(location.search);
 try{if(app)sessionStorage.setItem('cnc-app','1');else app=sessionStorage.getItem('cnc-app')==='1';}catch(e){}
-let lang=null;try{lang=localStorage.getItem(KEY);}catch(e){}
-if(lang!=='sv'&&lang!=='en')lang=(app&&!/^sv/i.test(navigator.language||''))?'en':'sv';
-document.documentElement.lang=lang;
-const EX=new Map(),EXU=new Map(),RX=[],SUB=[],HTML=[];
-const api=window.cncI18n={lang,app,
+/* språk: svenska (sidans eget), engelska och norska, danska, finska och tyska. De fyra sista har ett eget paket (i18n/xx.js) för
+   gränssnittet. Det som saknas där visas på svenska (norska, danska) eller engelska (finska, tyska).
+   lang är grundspråket ('sv' eller 'en') som resten av koden går efter, ui är det valda språket. */
+const LANGS=['sv','en','no','da','fi','de'];
+let ui=null;try{ui=localStorage.getItem(KEY);}catch(e){}
+if(!LANGS.includes(ui)){const n=String(navigator.language||'');ui=!app?'sv':/^sv/i.test(n)?'sv':/^(nb|nn|no)\b/i.test(n)?'no':/^da/i.test(n)?'da':/^fi/i.test(n)?'fi':/^de/i.test(n)?'de':'en';}
+const lang=(ui==='en'||ui==='fi'||ui==='de')?'en':'sv';
+document.documentElement.lang=ui==='no'?'nb':ui;
+const EX=new Map(),EXU=new Map(),RX=[],SUB=[],HTML=[],LX=new Map(),LXU=new Map(),LRX=[],LSUB=[];
+const api=window.cncI18n={lang,ui,app,langs:[['sv','Svenska'],['en','English'],['no','Norsk'],['da','Dansk'],['fi','Suomi'],['de','Deutsch']],
   add(p){if(p.exact)for(const k in p.exact){EX.set(k,p.exact[k]);EXU.set(k.toUpperCase(),p.exact[k]);}if(p.rx)RX.push(...p.rx);if(p.sub)SUB.push(...p.sub);if(p.html)HTML.push(...p.html);},
+  /* paket för norska, danska, finska och tyska: nycklarna kan vara den svenska eller den engelska texten */
+  addL(code,p){if(code!==ui)return;if(p.exact)for(const k in p.exact){LX.set(k,p.exact[k]);LXU.set(k.toUpperCase(),p.exact[k]);}if(p.rx)LRX.push(...p.rx);if(p.sub)LSUB.push(...p.sub);},
   set(l){try{localStorage.setItem(KEY,l);}catch(e){}location.reload();},
-  t:s=>lang==='en'?tr(String(s)):String(s)};
+  t:s=>ui==='sv'?String(s):tr(String(s))};
 window.cncT=api.t;
 /* versionen i programmet och kontroll av nyare version (i bakgrunden, högst var tolfte timme) */
 const ME=document.currentScript&&document.currentScript.src;
@@ -51,12 +58,22 @@ if(app){const me=document.currentScript&&document.currentScript.src,home=me?new 
   document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a){const h=a.getAttribute('href')||'';if(!/^https?:/.test(h)){e.preventDefault();location.href=a.href;}}},true);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
   api.home=home;}
+function lx(core){let e=LX.get(core);if(e==null){const u=LXU.get(core.toUpperCase());if(u!=null)e=core===core.toUpperCase()?u.toUpperCase():u;}
+  if(e==null)for(const [re,rep] of LRX){const mm=core.match(re);if(mm){const x=typeof rep==='function'?rep(...mm):core.replace(re,rep);if(x!==core){e=x;break;}}}
+  if(e!=null&&window.__trLog)window.__trLog.set(core,e);return e;}
 function tr(s){const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m[2];if(!core)return s;
+  if(ui!=='sv'&&ui!=='en'){let e=lx(core);if(e!=null)return m[1]+e+m[3];
+    if(lang==='sv'){if(LSUB.length){let x=core;for(const [re,rep] of LSUB)x=x.replace(re,rep);if(x!==core)return m[1]+x+m[3];}return s;}
+    const en=trEN(core);if(en===core)return s;e=lx(en);if(e==null&&LSUB.length){let x=en;for(const [re,rep] of LSUB)x=x.replace(re,rep);e=x;}return m[1]+(e!=null?e:en)+m[3];}
+  const e=trEN(core);return e===core?s:m[1]+e+m[3];}
+function trEN(core){
   let e=EX.get(core);
   if(e==null){const u=EXU.get(core.toUpperCase());if(u!=null)e=core===core.toUpperCase()?u.toUpperCase():u;}
   if(e==null){for(const [re,rep] of RX){const mm=core.match(re);if(mm){const x=typeof rep==='function'?rep(...mm):core.replace(re,rep);if(x!==core){e=x;break;}}}}
   if(SUB.length&&(e==null||/[åäöÅÄÖ]/.test(e))){let x=e==null?core:e;for(const [re,rep] of SUB)x=x.replace(re,rep);if(x!==core)e=x;}
-  return e==null?s:m[1]+e+m[3];}
+  if(e!=null&&window.__trLogEN)window.__trLogEN.set(core,e);
+  if(e==null&&window.__trMiss&&/[a-zåäö]{3}/i.test(core))window.__trMiss.add(core);
+  return e==null?core:e;}
 api.tr=tr;
 /* språkknapp på sidor som inte har en egen (lexikonet och simulatorerna) */
 function langBtn(){if(document.getElementById('rtLang')||document.getElementById('lang')||document.querySelector('[data-lang-btn]')||document.documentElement.hasAttribute('data-no-lang-btn'))return;
@@ -75,7 +92,7 @@ function appBack(){if(!app)return;const home=new URL('../../../index.html',ME||l
     else a.textContent='← '+(en?'Start page':'Startsida');});}
 const appBack2=()=>{appBack();setTimeout(appBack,300);setTimeout(appBack,1500);};   // översättningen kan bygga om länkarna, så det görs om en stund senare också
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',appBack2);else appBack2();
-if(lang!=='en')return;
+if(ui==='sv')return;
 const SKIP='script,style,textarea,code,kbd,pre,.code-editor,.src,.k-pre,[data-noi18n],.line-numbers';
 const ATTR=['title','aria-label','placeholder','label'];
 /* varje text och attribut översätts en gång: det vi själv skrev in rörs inte igen (så kan inget gå runt i en slinga) */
@@ -91,7 +108,7 @@ function node(n){if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest(SKI
   for(const a of ATTR){const v=n.getAttribute(a);if(v&&D[a]!==v){const t=tr(v);D[a]=t;if(t!==v)n.setAttribute(a,t);}}
   if(n.tagName==='INPUT'&&(n.type==='button'||n.type==='submit')&&n.value){const t=tr(n.value);if(t!==n.value)n.value=t;}
   for(let c=n.firstChild;c;c=c.nextSibling)node(c);}
-function run(){HTML.forEach(([sel,html])=>{const el=document.querySelector(sel);if(el)el.innerHTML=html;});
+function run(){if(lang==='en')HTML.forEach(([sel,html])=>{const el=document.querySelector(sel);if(el)el.innerHTML=html;});
   node(document.body);document.title=tr(document.title);
   new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')node(m.target);else if(m.type==='attributes'){const n=m.target,a=m.attributeName;if(n.nodeType!==1||n.closest(SKIP))continue;const v=n.getAttribute(a);let D=DONE.get(n);if(!D){D={};DONE.set(n,D);}if(v&&D[a]!==v){const t=tr(v);D[a]=t;if(t!==v)n.setAttribute(a,t);}}else m.addedNodes.forEach(node);}})
    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});}

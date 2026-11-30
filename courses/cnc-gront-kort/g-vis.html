@@ -9,6 +9,9 @@
 <script src="i18n/en-kurser.js"></script>
 <script src="i18n/en-lektioner.js"></script>
 <script src="i18n/en-sim2.js"></script>
+<script src="i18n/en-mer.js"></script>
+<script>(function(){var l=window.cncI18n&&cncI18n.ui;if(l==="no"||l==="da"||l==="fi"||l==="de")document.write('<script src="i18n/'+l+'.js"><\/script>');})();</script>
+<script>if(/^#g=/.test(location.hash))window.__gvSkipIntro=1;</script>
 <script>(function(){var t="dark";try{t=localStorage.getItem("cnc-tema")||"dark"}catch(e){}document.documentElement.setAttribute("data-theme",t)})();</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7029,7 +7032,7 @@ function menus(){const L=[
    {l:'Teoretisk mittpunkt G2/G3',...chkBox('toggleCenters')},{l:'G/M-kod',...chkBox('toggleGM')},{l:'X/Y/Z/I/J/R',...chkBox('toggleAxis')},{l:'F/S/T/H/D',...chkBox('toggleFST')},
    {sep:1},{l:'3D-läge (Z-höjd)',...chkBox('toggle3D')},{l:'CNC-Fräs (ämnet i 3D)',c:()=>typeof stockMode!=='undefined'&&stockMode,a:click('cncFrasBtn')},{sep:1},
    {l:'Visa tidslinje',c:()=>!window.ritaShown||window.ritaShown('tl'),a:()=>window.ritaToggle('tl')},{l:'Visa inspektör',c:()=>!window.ritaShown||window.ritaShown('insp'),a:()=>window.ritaToggle('insp')},{sep:1},{l:'Helskärm',k:'F11',a:()=>window.ritaFull&&window.ritaFull()},{sep:1},
-   {l:'Visa intro vid start',c:()=>!!(window.gvIntro&&window.gvIntro.on),a:()=>window.gvIntro&&window.gvIntro.toggle()},{l:'Visa introt nu',a:()=>window.gvIntro&&window.gvIntro.show()},{l:'Språk',sub:[['sv','Svenska'],['en','English']].map(([k,n])=>({l:n,c:()=>!!window.cncI18n&&cncI18n.lang===k,a:()=>{if(cncI18n.lang!==k)cncI18n.set(k);}}))},
+   {l:'Visa intro vid start',c:()=>!!(window.gvIntro&&window.gvIntro.on),a:()=>window.gvIntro&&window.gvIntro.toggle()},{l:'Visa introt nu',a:()=>window.gvIntro&&window.gvIntro.show()},{l:'Språk',sub:((window.cncI18n&&cncI18n.langs)||[['sv','Svenska'],['en','English']]).map(([k,n])=>({l:n,c:()=>!!window.cncI18n&&(cncI18n.ui||cncI18n.lang)===k,a:()=>{if((cncI18n.ui||cncI18n.lang)!==k)cncI18n.set(k);}}))},
    {l:'Skärmsläckare',sub:[[0,'Av']].concat((window.gvSaver?window.gvSaver.opts:[]).map(v=>[v,'Efter '+v/60+(v===60?' minut':' minuter')])).map(([v,n])=>({l:n,c:()=>!!window.gvSaver&&window.gvSaver.s===v,a:()=>window.gvSaver.set(v)})).concat([{sep:1},{l:'Visa nu',a:()=>window.gvSaver&&window.gvSaver.show()}])}]},
  {t:'Simulering',i:[{l:'Spela',a:click('playBtn')},{l:'Paus',a:click('pauseBtn')},{l:'Stoppa',a:click('stopBtn')},{l:'Singel block',a:click('singleBlockBtn')},{sep:1},
    {l:'M1 valfritt stopp',...chkBox('toggleOptionalStop')},
@@ -9231,11 +9234,21 @@ window.gvMeasure={toggle};
 </section>
 
 <section id="gg-dialekt"><h2>Dialekter</h2>
-<p>Väljaren <b>Dialekt</b> i uppspelningsraden bestämmer hur koden läses: <b>Fanuc</b>, <b>Hass</b>, <b>LinuxCNC</b> eller <b>ISO (DIN 66025)</b>.</p>
+<p>Väljaren <b>Dialekt</b> i uppspelningsraden bestämmer hur koden läses: <b>Fanuc</b>, <b>Hass</b>, <b>LinuxCNC</b>, <b>ISO (DIN 66025)</b>, <b>Mach3/Mach4</b>, <b>GRBL/FluidNC</b>, <b>Marlin</b> eller <b>Siemens Sinumerik</b>.</p>
 <ul>
 <li>Byter du dialekt med kod i fältet frågar G-vis om koden ska översättas, eller om bara läsningen ska ändras.</li>
 <li><b>Arkiv → Översätt till dialekt</b> skriver om programmet. Efteråt visas vad som ändrades och vad du bör kontrollera för hand, och översättningen kan ångras.</li>
 <li>I ISO skrivs verktygsbyte som <code>T1 G17</code>, rader avslutas med <code>*</code> och programmet börjar med <code>%NAMN G71</code>.</li>
+</ul>
+</section>
+<section id="gg-mer"><h2>Galleri, dela, uppspänning och CAM-filer</h2>
+<ul>
+<li><b>Exempel → Galleri med projekt</b> har färdiga projekt i trä, plast och aluminium. Råämnet, materialet och verktygen ställs in när du öppnar ett projekt.</li>
+<li><b>Arkiv → Dela som länk</b> (Ctrl+Shift+L) lägger programmet, råämnet, materialet och verktygen i själva länken. Inget laddas upp. Den som öppnar länken får programmet i G-vis.</li>
+<li>Dra in en fil var som helst i fönstret för att öppna den.</li>
+<li>Program från CAM-program som Fusion, FreeCAD, Carbide Create, Estlcam och Vectric känns igen. G-vis föreslår rätt dialekt och kan hämta råämnet och verktygen ur filen.</li>
+<li><b>Simulering → Uppspänning</b> lägger ämnet i ett skruvstycke eller under spännjärn. G-vis ritar uppspänningen i 3D och varnar om verktyget, spännmuttern, hållaren eller spindeln kör in i den.</li>
+<li>Med Sinumerik läses cyklerna <code>CYCLE81</code>–<code>CYCLE89</code> och <code>MCALL</code>, och <code>WORKPIECE( )</code> kan bli råämnet.</li>
 </ul>
 </section>
 
@@ -9387,9 +9400,14 @@ window.gvExpandSub=expandSub;
 </script>
 <script>
 /* språkknappen: 🌐 English / 🌐 Svenska */
-(function(){const b=document.getElementById('rtLang');if(!b||!window.cncI18n)return;const en=cncI18n.lang==='en';
-b.textContent=en?'🌐 Svenska':'🌐 English';b.setAttribute('aria-label',en?'Byt språk till svenska':'Switch language to English');
-b.onclick=()=>cncI18n.set(en?'sv':'en');})();
+(function(){const b=document.getElementById('rtLang');if(!b||!window.cncI18n)return;const I=cncI18n,L=I.langs||[['sv','Svenska'],['en','English']],cur=I.ui||I.lang;
+b.textContent='🌐 '+((L.find(x=>x[0]===cur)||L[0])[1]);b.setAttribute('aria-label','Språk / Language');b.setAttribute('aria-haspopup','true');
+let M=null;const close=()=>{if(M){M.remove();M=null;document.removeEventListener('mousedown',out,true);}};const out=e=>{if(M&&!M.contains(e.target)&&e.target!==b)close();};
+b.onclick=()=>{if(M){close();return;}const r=b.getBoundingClientRect();M=document.createElement('div');M.setAttribute('role','menu');M.setAttribute('data-noi18n','');
+  M.style.cssText='position:fixed;z-index:990;left:'+r.left+'px;top:'+(r.bottom+4)+'px;background:var(--panel);border:1.5px solid var(--border);border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.4);padding:4px;min-width:150px';
+  M.innerHTML=L.map(([k,n])=>'<button type="button" role="menuitemradio" aria-checked="'+(k===cur)+'" data-k="'+k+'" style="display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:5px;background:'+(k===cur?'var(--panel2)':'transparent')+';color:var(--text);font:14px system-ui,sans-serif;cursor:pointer">'+(k===cur?'✓ ':'&nbsp;&nbsp;&nbsp; ')+n+'</button>').join('');
+  document.body.appendChild(M);M.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{close();if(x.dataset.k!==cur)I.set(x.dataset.k);});document.addEventListener('mousedown',out,true);const f=M.querySelector('[aria-checked="true"]');f&&f.focus();
+  M.addEventListener('keydown',e=>{if(e.key==='Escape'){close();b.focus();}});};})();
 </script>
 <script>
 /* verktygens namn följer språket (namnet blir kommentaren i koden): Pinnfräs Ø6 ↔ End mill Ø6 */
@@ -9591,6 +9609,11 @@ $('gvAbCheck').onclick=()=>fill(true);
 if(I&&I.app)setTimeout(async()=>{const v=await I.version(),L=await I.latest(false);if(v&&L&&I.newer(L.version,v)){window.gvUpdateAvail=L.version;const h=[...document.querySelectorAll('.rt-mt')].find(m=>/Hjälp|Help/.test(m.textContent));if(h){h.classList.add('gv-has-upd');h.title='Ny version '+L.version+' finns. Se Hjälp → Om G-vis.';}if(window.statusEl)statusEl.textContent='Ny version '+L.version+' finns. Se Hjälp → Om G-vis.';}},4000);
 })();
 </script>
+<script src="sim/dela.js"></script>
+<script src="sim/dialekter.js"></script>
+<script src="sim/fixtur.js"></script>
+<script src="sim/galleri.js"></script>
+<script src="sim/tur.js"></script>
 <script>
 /* ---------- tillägg: finns bara i programmet från Microsoft Store (pro/pro.js följer inte med på webben eller i det fria programmet) ---------- */
 (function(){if(!(window.__TAURI__&&window.__TAURI__.core))return;const s=document.createElement('script');s.src='pro/pro.js';s.onerror=()=>s.remove();document.body.appendChild(s);})();
