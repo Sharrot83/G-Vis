@@ -7198,6 +7198,7 @@ function stateAt(li){const L=ta.value.split('\n');let abs=true,cyc=false,tool=nu
 function explain(li,force){
   const L=ta.value.split('\n');li=Math.max(0,Math.min(L.length-1,li));const raw=L[li]||'';if(!force&&exLine===li&&exRaw===raw)return;exLine=li;exRaw=raw;
   if(window.GV_SVARV&&window.gvLathe){$('rtExplain').innerHTML=gvLathe.explain(raw,li);return;}
+  if(window.RITA_DIALECT==='heidenhain'&&window.gvHH&&gvHH.isKT(ta.value)){$('rtExplain').innerHTML=gvHH.explain(raw,li);return;}
   const b=parseLine(raw),ls=stateAt(li),rows=[];let guide=null;
   b.G.forEach(g=>{const k=Math.round(g);if(iso()&&k===17&&b.W.T!==undefined){rows.push(['G17','Verktygsanrop i ISO: byter till verktyget T'+b.W.T+' (som T'+b.W.T+' M06 i Fanuc). Verktygets längd och radie tas från verktygsdefinitionen G99.']);return;}const isoT=iso()&&DICT_ISO[k]&&!(k===99&&b.W.T===undefined);rows.push(['G'+String(g).padStart(2,'0'),isoT?DICT_ISO[k]:(DICT_G[g]||DICT_G[k]||'Okänd G-kod.')]);if(guide===null&&GUIDE[k])guide=GUIDE[k];});
   b.M.forEach(x=>rows.push(['M'+String(x).padStart(2,'0'),DICT_M[x]||'M-kod som inte påverkar simuleringen.']));
@@ -9312,11 +9313,12 @@ window.gvMeasure={toggle};
 </section>
 
 <section id="gg-dialekt"><h2>Dialekter</h2>
-<p>Väljaren <b>Dialekt</b> i uppspelningsraden bestämmer hur koden läses: <b>Fanuc</b>, <b>Hass</b>, <b>LinuxCNC</b>, <b>ISO (DIN 66025)</b>, <b>Mach3/Mach4</b>, <b>GRBL/FluidNC</b>, <b>Marlin</b> eller <b>Siemens Sinumerik</b>.</p>
+<p>Väljaren <b>Dialekt</b> i uppspelningsraden bestämmer hur koden läses: <b>Fanuc</b>, <b>Hass</b>, <b>LinuxCNC</b>, <b>ISO (DIN 66025)</b>, <b>Mach3/Mach4</b>, <b>GRBL/FluidNC</b>, <b>Marlin</b>, <b>Siemens Sinumerik</b> eller <b>Heidenhain Klartext</b>.</p>
 <ul>
 <li>Byter du dialekt med kod i fältet frågar G-vis om koden ska översättas, eller om bara läsningen ska ändras.</li>
 <li><b>Arkiv → Översätt till dialekt</b> skriver om programmet. Efteråt visas vad som ändrades och vad du bör kontrollera för hand, och översättningen kan ångras.</li>
 <li>I ISO skrivs verktygsbyte som <code>T1 G17</code>, rader avslutas med <code>*</code> och programmet börjar med <code>%NAMN G71</code>.</li>
+<li>Heidenhain Klartext (TNC) läses med <code>L</code>, <code>CC</code>/<code>C</code>, <code>CR</code>, <code>CT</code>, <code>RND</code>, <code>CHF</code>, <code>LP</code>/<code>CP</code>, <code>APPR</code>/<code>DEP</code>, <code>TOOL CALL</code>, <code>LBL</code> och Q-parametrar. Cyklerna 200–209 (borrning och gängning), 220/221 och <code>PATTERN DEF</code> (hålbilder), 251–257 (fickor, spår och tappar) och 233 (planfräsning) ritas, och <code>BLK FORM</code> kan bli råämnet. Ett program som börjar med <code>BEGIN PGM</code> känns igen när det öppnas.</li>
 </ul>
 </section>
 <section id="gg-mer"><h2>Galleri, dela, uppspänning och CAM-filer</h2>
@@ -9689,6 +9691,7 @@ if(I&&I.app)setTimeout(async()=>{const v=await I.version(),L=await I.latest(fals
 </script>
 <script src="sim/dela.js"></script>
 <script src="sim/dialekter.js"></script>
+<script src="sim/heidenhain.js"></script>
 <script src="sim/fixtur.js"></script>
 <script src="sim/galleri.js"></script>
 <script src="sim/tur.js"></script>

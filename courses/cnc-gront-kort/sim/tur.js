@@ -49,7 +49,7 @@ if(auto){let n=0;const wait=()=>{if(++n>240)return;const busy=$('gvSpl')||docume
 
 /* ---------- gratis och tillägg ---------- */
 const ROWS=[
- ['G-kod i 2D och 3D, uppspelning och singelblock',1,1,1],['Ämnet fräses i 3D med fysik: kraft, värme och verktygsbrott',1,1,1],['Dialekter: Fanuc, Hass, LinuxCNC, ISO, Mach, GRBL, Marlin och Sinumerik',1,1,1],
+ ['G-kod i 2D och 3D, uppspelning och singelblock',1,1,1],['Ämnet fräses i 3D med fysik: kraft, värme och verktygsbrott',1,1,1],['Dialekter: Fanuc, Hass, LinuxCNC, ISO, Mach, GRBL, Marlin, Sinumerik och Heidenhain',1,1,1],
  ['Översättning mellan dialekterna',1,1,1],['Varningar, krockar med uppspänningen och cykeltid',1,1,1],['12 kurser, exempel, galleri med projekt och ritningar',1,1,1],
  ['Lexikon med verktyg, skärdata, G- och M-koder',1,1,1],['Dela som länk och känna igen program från CAM-program',1,1,1],['Trä och skivor bland materialen',1,1,1],
  ['Uppgifter och prov till elever, med tidsgräns och lås',0,1,0],['Rättning med betyg, kommentarer, intyg och CSV',0,1,0],['Uppgiftsbank från kurserna och utskrivna uppgiftsblad',0,1,0],

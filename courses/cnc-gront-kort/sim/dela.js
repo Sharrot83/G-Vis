@@ -174,7 +174,7 @@ const CAM=[
  {id:'makercam',n:'MakerCAM',re:/\bmakercam\b/i},
  {id:'siemens',n:'Siemens NX CAM',re:/\b(siemens\s+nx|nx\s+cam|ug\s*post)\b/i},
  {id:'gvis',n:'G-vis',re:/\(\s*(G-vis|GKODVIZ)/i}];
-const POST=[[/\bgrbl|fluidnc|grblhal|shapeoko|x-?carve|nomad\b/i,'grbl'],[/\bmarlin|mpcnc|lowrider|repetier\b/i,'marlin'],[/\bmach\s*[34]?\b|\buccnc\b|\bplanet-?cnc\b/i,'mach'],[/\b(haas|hass)\b/i,'haas'],[/\blinuxcnc|\bemc2?\b|pathpilot|tormach/i,'linuxcnc'],[/sinumerik|siemens\s*840|\b840d\b|\b828d\b/i,'sinumerik'],[/heidenhain|\btnc\s*\d|\bdin\s*66025\b/i,'iso'],[/\bfanuc\b|\bbrother\b|\bokuma\b|\bmazak\b|\bdoosan\b/i,'fanuc']];
+const POST=[[/heidenhain|\bi?tnc\s*\d{3}\b|klartext/i,'heidenhain'],[/\bgrbl|fluidnc|grblhal|shapeoko|x-?carve|nomad\b/i,'grbl'],[/\bmarlin|mpcnc|lowrider|repetier\b/i,'marlin'],[/\bmach\s*[34]?\b|\buccnc\b|\bplanet-?cnc\b/i,'mach'],[/\b(haas|hass)\b/i,'haas'],[/\blinuxcnc|\bemc2?\b|pathpilot|tormach/i,'linuxcnc'],[/sinumerik|siemens\s*840|\b840d\b|\b828d\b/i,'sinumerik'],[/heidenhain|\btnc\s*\d|\bdin\s*66025\b/i,'iso'],[/\bfanuc\b|\bbrother\b|\bokuma\b|\bmazak\b|\bdoosan\b/i,'fanuc']];
 function headText(code){return code.split('\n').slice(0,60).join('\n');}
 function detect(code){const h=headText(code);let cam=CAM.find(c=>c.re.test(h));if(!cam||cam.id==='gvis')return null;
   const r={cam};
@@ -182,7 +182,8 @@ function detect(code){const h=headText(code);let cam=CAM.find(c=>c.re.test(h));i
   const postLines=(h.match(/^.*(post|machine|maskin|controller|styrning|vendor|model).*$/gim)||[]).join('\n');
   for(const [re,d] of POST){if(re.test(postLines)||re.test(h)){r.dialect=d;break;}}
   if(!r.dialect){const u=code.replace(/\(.*?\)/g,'');const semi=/^\s*;/m.test(code),pct=/^\s*%\s*$/m.test(code),o=/^\s*O\d+/mi.test(u),cyc=/G\s*8[1-9]\b/i.test(u),tc=/M\s*0?6\b/i.test(u);
-    if(/MCALL|CYCLE\d+\s*\(/i.test(u))r.dialect='sinumerik';
+    if(window.gvHH&&gvHH.isKT(code))r.dialect='heidenhain';
+    else if(/MCALL|CYCLE\d+\s*\(/i.test(u))r.dialect='sinumerik';
     else if(['carbide','easel','estlcam','jscut','kiri','lightburn','makercam','fengrave','gcodetools'].includes(cam.id)||(!pct&&!o&&!cyc&&!tc&&(semi||cam.id==='vectric')))r.dialect='grbl';}
   /* råämnet */
   let m=code.match(/\(\s*stockMin:\s*(-?[\d.]+)\s*mm,\s*(-?[\d.]+)\s*mm,\s*(-?[\d.]+)\s*mm\s*\)\s*\n\s*\(\s*stockMax:\s*(-?[\d.]+)\s*mm,\s*(-?[\d.]+)\s*mm,\s*(-?[\d.]+)\s*mm/i);
@@ -195,7 +196,7 @@ function detect(code){const h=headText(code);let cam=CAM.find(c=>c.re.test(h));i
   r.inch=/\bG\s*20\b/.test(code.replace(/\(.*?\)/g,''));
   return r;}
 window.gvDetectCam=detect;
-const DN=()=>({fanuc:'Fanuc',haas:'Hass',linuxcnc:'LinuxCNC',iso:'ISO (DIN 66025)',grbl:'GRBL / FluidNC',mach:'Mach3 / Mach4',marlin:'Marlin',sinumerik:'Siemens Sinumerik'});
+const DN=()=>({fanuc:'Fanuc',haas:'Hass',linuxcnc:'LinuxCNC',iso:'ISO (DIN 66025)',grbl:'GRBL / FluidNC',mach:'Mach3 / Mach4',marlin:'Marlin',sinumerik:'Siemens Sinumerik',heidenhain:'Heidenhain Klartext'});
 let lastSig='';
 function offer(code){if(window.gvUppg&&gvUppg.active&&gvUppg.active())return;if(window.GV_SVARV)return;
   const r=detect(code);if(!r)return;const sig=r.cam.id+code.length+code.slice(0,200);if(sig===lastSig)return;lastSig=sig;

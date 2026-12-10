@@ -1,9 +1,9 @@
-/* Fler styrsystem: GRBL/FluidNC, Mach3/Mach4, Marlin och Siemens Sinumerik.
+/* Fler styrsystem: GRBL/FluidNC, Mach3/Mach4, Marlin, Siemens Sinumerik och Heidenhain Klartext (sim/heidenhain.js).
    Läsning: koden görs om rad för rad till Fanuc-form (samma radnummer) innan G-vis läser den.
    Översättning: från en ny dialekt görs koden först om till Fanuc, och till en ny dialekt skrivs Fanuc-koden om. */
 (function(){
 if(typeof DLNAME==='undefined'||typeof dlTranslate!=='function')return;
-const NEW={grbl:'GRBL / FluidNC',mach:'Mach3 / Mach4',marlin:'Marlin',sinumerik:'Siemens Sinumerik'};
+const NEW={grbl:'GRBL / FluidNC',mach:'Mach3 / Mach4',marlin:'Marlin',sinumerik:'Siemens Sinumerik',heidenhain:'Heidenhain Klartext'};
 Object.assign(DLNAME,NEW);
 const isNew=d=>Object.prototype.hasOwnProperty.call(NEW,d);
 const num=v=>String(+(+v).toFixed(4));
@@ -11,6 +11,9 @@ const cmt=x=>'('+String(x).replace(/[()]/g,' ').replace(/\s+/g,' ').trim()+')';
 
 /* ---------- läsning: till Fanuc-form, en rad blir en rad ---------- */
 function toFanuc(text,d,log){log=log||{changes:[],warns:[]};const note=(li,m)=>log.changes.push({li,m}),warn=(li,m)=>log.warns.push({li,m});
+  if(d==='heidenhain'){if(!window.gvHH)return String(text);const r=gvHH.read(text);if(!r.kt)return r.code;
+    note(-1,'Klartext är omskriven till G-kod: cykler, hålbilder, fickor och underprogram är utskrivna rörelse för rörelse');
+    r.log.changes.forEach(c=>log.changes.push(c));r.log.warns.concat(r.log.notes).forEach(w=>log.warns.push(w));log.stock=r.log.stock;return r.code;}
   const st={cancel:false,S:null,tools:{},tn:0,stock:null};
   const out=String(text).replace(/\r\n?/g,'\n').split('\n').map((raw,li)=>{try{return line(raw,li);}catch(e){return raw;}});
   function dwellSec(s){return s.replace(/(G\s*0*4(?![\d.])[^;(]*?)P\s*([\d.]+)/i,(m,a,v)=>a+'P'+Math.round(parseFloat(v)*1000));}
@@ -79,7 +82,18 @@ function toFanuc(text,d,log){log=log||{changes:[],warns:[]};const note=(li,m)=>l
 
 /* läsningen: koden görs om innan G-vis läser den */
 const _parse=parseGcode;
-parseGcode=function(text){const d=window.RITA_DIALECT;if(isNew(d)&&!window.GV_SVARV)return _parse(toFanuc(text,d));return _parse(text);};
+parseGcode=function(text){const d=window.RITA_DIALECT;
+  if(d==='heidenhain'&&!window.GV_SVARV&&window.gvHH){const r=gvHH.read(text);if(!r.kt)return _parse(text);
+    /* Klartext blir Fanuc-rader; radnumren pekas tillbaka till Klartext-raderna */
+    const res=_parse(r.code),mp=n=>{const k=n-1;return (k>=0&&k<r.map.length)?r.map[k]+1:n;};
+    (res.paths||[]).forEach(s=>{if(s.line)s.line=mp(s.line);if(s.pline)s.pline=mp(s.pline);});
+    if(res.endedBy&&res.endedBy.line)res.endedBy.line=mp(res.endedBy.line);
+    const fix=a=>{if(Array.isArray(a))a.forEach((w,i)=>{if(typeof w==='string')a[i]=w.replace(/Rad (\d+)/g,(m,n)=>'Rad '+mp(+n));else if(w&&typeof w.text==='string')w.text=w.text.replace(/Rad (\d+)/g,(m,n)=>'Rad '+mp(+n));});};
+    fix(res.warnings);fix(res.cautions);
+    r.log.warns.forEach(w=>res.warnings.push('Rad '+(w.li+1)+': '+w.m));
+    if(!res.cautions)res.cautions=[];r.log.notes.forEach(w=>res.cautions.push('Rad '+(w.li+1)+': '+w.m));
+    res.heidenhain=true;return res;}
+  if(isNew(d)&&!window.GV_SVARV)return _parse(toFanuc(text,d));return _parse(text);};
 
 /* ---------- översättning till de nya dialekterna (från Fanuc-form) ---------- */
 function expandSubs(lines,note){const subs=new Map();const main=[];let cur=null,id=null,ended=false;
@@ -96,7 +110,8 @@ function expandSubs(lines,note){const subs=new Map();const main=[];let cur=null,
   note(-1,'Underprogrammen är inlagda direkt i huvudprogrammet, en gång per anrop');
   return exp(main,0);}
 const fmtW=(p)=>(p.n!==null?'N'+p.n+' ':'')+p.words.map(x=>x.L+x.V).join(' ')+(p.junk?' '+p.junk:'');
-function fromFanuc(code,to,ctx){const changes=[],warns=[],note=(li,m)=>changes.push({li,m}),warn=(li,m)=>warns.push({li,m});const once=new Set(),w1=m=>{if(!once.has(m)){once.add(m);warn(-1,m);}};
+function fromFanuc(code,to,ctx){if(to==='heidenhain'&&window.gvHH)return gvHH.write(code,ctx,expandSubs);
+const changes=[],warns=[],note=(li,m)=>changes.push({li,m}),warn=(li,m)=>warns.push({li,m});const once=new Set(),w1=m=>{if(!once.has(m)){once.add(m);warn(-1,m);}};
   let lines=code.split('\n');
   if(to!=='mach')lines=expandSubs(lines,note);
   const semi=to==='marlin'||to==='sinumerik';
@@ -192,7 +207,7 @@ window.gvDialect={toFanuc,fromFanuc,names:NEW};
 const sel=document.getElementById('rtDialect');
 if(sel){const g=document.createElement('optgroup');g.label=(window.cncT||String)('Hobby och fler');
   Object.entries(NEW).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;g.appendChild(o);});sel.appendChild(g);}
-const LIST=()=>[['fanuc','Fanuc'],['haas','Hass'],['linuxcnc','LinuxCNC'],['iso','ISO (DIN 66025)'],['mach','Mach3 / Mach4'],['grbl','GRBL / FluidNC'],['marlin','Marlin'],['sinumerik','Siemens Sinumerik']];
+const LIST=()=>[['fanuc','Fanuc'],['haas','Hass'],['linuxcnc','LinuxCNC'],['iso','ISO (DIN 66025)'],['mach','Mach3 / Mach4'],['grbl','GRBL / FluidNC'],['marlin','Marlin'],['sinumerik','Siemens Sinumerik'],['heidenhain','Heidenhain Klartext']];
 (window.gvMenuHooks=window.gvMenuHooks||[]).push(L=>{
   const A=L.find(m=>m.t==='Arkiv'),Sm=L.find(m=>m.t==='Simulering');
   const tr=A&&A.i.find(x=>x.l==='Översätt till dialekt');if(tr)tr.sub=LIST().map(([k,n])=>({l:n+(window.RITA_DIALECT===k?' (nuvarande)':''),a:()=>window.ritaTranslateTo&&window.ritaTranslateTo(k)}));
