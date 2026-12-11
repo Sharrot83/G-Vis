@@ -650,6 +650,8 @@ function write(code,ctx,expandSubs){const changes=[],warns=[],note=(li,m)=>chang
   return {code:outL.join('\n'),changes,warns};}
 
 window.gvHH={read,write,explain,isKT,CYN,QN,KW,WD};
+/* dialekter.js väljer den sparade dialekten innan den här filen har laddats, så koden ritas om nu när Klartext kan läsas */
+if(window.RITA_DIALECT==='heidenhain'&&typeof drawFromText==='function'){try{drawFromText(false);}catch(e){}}
 
 /* ---------- inläsning: Klartext känns igen och råämnet kan hämtas från BLK FORM ---------- */
 if(typeof loadTextIntoEditor==='function'){const _ld=loadTextIntoEditor;
