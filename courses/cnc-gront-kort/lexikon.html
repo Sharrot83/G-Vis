@@ -6,6 +6,7 @@
 <script src="i18n/en-lexikon.js"></script>
 <script src="i18n/en-kod.js"></script>
 <script src="i18n/en-lexikon-data.js"></script>
+<script src="sim/hh-lexikon.js"></script>
 <meta charset="utf-8">
 <script>(function(){var t="light";try{t=localStorage.getItem("cnc-tema")||"light"}catch(e){}try{if(window.parent!==window&&/[?&]inbaddad=1/.test(location.search))t=window.parent.document.documentElement.getAttribute("data-theme")||t}catch(e){}document.documentElement.setAttribute("data-theme",t)})();</script>
 <script>if(/[?&]inbaddad=1/.test(location.search))document.documentElement.classList.add("inbaddad");</script>
@@ -1205,7 +1206,7 @@ html.inbaddad .lexpage .lex-head{top:0}
   <button class="theme-btn" id="themeBtn" type="button" aria-label="Byt mellan ljust och mörkt läge"></button>
 </header>
 <div class="lex-body">
-<nav class="lex-nav" role="tablist" aria-label="Lexikonets delar"><div class="lex-nh">Handbok</div><button type="button" role="tab" data-lsec="tools">Verktyg</button><button type="button" role="tab" data-lsec="sim">3D-simulering</button><button type="button" role="tab" data-lsec="skard">Skärdata</button><button type="button" role="tab" data-lsec="gkod">Manuell G-kod</button><div class="lex-nh">Uppslag</div><button type="button" role="tab" data-lsec="g">G-koder</button><button type="button" role="tab" data-lsec="m">M-koder</button><button type="button" role="tab" data-lsec="a">Adressbokstäver</button><button type="button" role="tab" data-lsec="f">Formler och begrepp</button><div class="lex-nh">Övrigt</div><button type="button" role="tab" data-lsec="kallor">Källor</button></nav>
+<nav class="lex-nav" role="tablist" aria-label="Lexikonets delar"><div class="lex-nh">Handbok</div><button type="button" role="tab" data-lsec="tools">Verktyg</button><button type="button" role="tab" data-lsec="sim">3D-simulering</button><button type="button" role="tab" data-lsec="skard">Skärdata</button><button type="button" role="tab" data-lsec="gkod">Manuell G-kod</button><div class="lex-nh">Uppslag</div><button type="button" role="tab" data-lsec="g">G-koder</button><button type="button" role="tab" data-lsec="m">M-koder</button><button type="button" role="tab" data-lsec="k">Heidenhain Klartext</button><button type="button" role="tab" data-lsec="a">Adressbokstäver</button><button type="button" role="tab" data-lsec="f">Formler och begrepp</button><div class="lex-nh">Övrigt</div><button type="button" role="tab" data-lsec="kallor">Källor</button></nav>
 <div class="lex-main"><div class="lex-head"><h3 id="lexH">Verktyg</h3><input id="lexQ" type="search" placeholder="Sök …" aria-label="Sök i lexikonet"></div>
 <div id="lexTools" class="lex-pane"></div><div id="lexP-sim" class="lex-pane" hidden></div><div id="lexP-skard" class="lex-pane" hidden></div><div id="lexP-gkod" class="lex-pane" hidden></div><div id="lexP-kallor" class="lex-pane" hidden></div><div id="lexOther" hidden><div id="lexList"></div></div>
 <p class="gk-small" id="lexFoot"></p>
@@ -3977,10 +3978,10 @@ const DICT_ISO={70:'Mått i tum (ISO/DIN). Skrivs i programmets början.',71:'M�
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const LEX_SECS=[['tools','Verktyg'],['sim','3D-simulering'],['skard','Skärdata'],['gkod','Manuell G-kod'],['g','G-koder'],['m','M-koder'],['a','Adressbokstäver'],['f','Formler och begrepp'],['kallor','Källor']];
+const LEX_SECS=[['tools','Verktyg'],['sim','3D-simulering'],['skard','Skärdata'],['gkod','Manuell G-kod'],['g','G-koder'],['m','M-koder'],['k','Heidenhain Klartext'],['a','Adressbokstäver'],['f','Formler och begrepp'],['kallor','Källor']];
 const LEX_MOVED={sim:'simulering',skard:'grunder',gkod:'gkod',kallor:'kallor'};
 const LEX_FOOT={tools:'Klicka på ett verktyg för översikt, exempel och G-kod.',sim:'Fyra övningsdetaljer. Dra för att rotera, scrolla för att zooma.',skard:'Formler och räknare för skärdata.',gkod:'Guide till manuell G-kod med sandlåda.',kallor:'Källor och vidare läsning.'};
-const HASH={tools:'verktyg',sim:'simulering',skard:'grunder',gkod:'gkod',g:'g-koder',m:'m-koder',a:'adresser',f:'formler',kallor:'kallor'};
+const HASH={tools:'verktyg',sim:'simulering',skard:'grunder',gkod:'gkod',g:'g-koder',m:'m-koder',k:'klartext',a:'adresser',f:'formler',kallor:'kallor'};
 // flytta in delarna i sina flikar
 {const src=document.querySelector('#verktyg .wrap'),dst=$('lexTools');
  const bar=src&&src.querySelector('.tools-bar'),list=src&&src.querySelector('#list');if(bar)dst.appendChild(bar);if(list)dst.appendChild(list);
@@ -4001,6 +4002,11 @@ function lexGrouped(sec,q){q=(q||'').trim().toLowerCase();const D=sec==='g'?DICT
  if(sec==='g')G.push(['ISO / Heidenhain',Object.keys(DICT_ISO).map(Number).sort((a,b)=>a-b).map(k=>['G'+pad2(k)+' ISO',esc(DICT_ISO[k]),'','G'+pad2(k)+' <small>ISO</small>'])]);
  let out='';G.forEach((g,i)=>{const r=g[1].filter(x=>!q||(x[0]+' '+x[1]).toLowerCase().includes(q));if(!r.length)return;out+=`<h4 class="lex-gh" id="lexgrp-${sec}-${i}">${esc(g[0])}</h4>`+lexRows(r,'');});
  return out||`<p class="gk-small">Inget matchar "${esc(q)}".</p>`;}
+/* Heidenhain Klartext: grupper med förklaring och exempel */
+function lexKT(q){q=(q||'').trim().toLowerCase();const K=window.LEX_KT||[];let out='';
+ K.forEach((g,i)=>{const r=g[1].filter(x=>!q||(x[0]+' '+x[1]+' '+x[2]).toLowerCase().includes(q)).map(x=>[x[0],esc(x[1]),x[2]?esc(x[2]).replace(/\n/g,'<br>'):'']);if(!r.length)return;
+   out+=`<h4 class="lex-gh" id="lexgrp-k-${i}">${esc(g[0])}</h4>`+lexRows(r,'');});
+ return out||`<p class="gk-small">Inget matchar "${esc(q)}".</p>`;}
 // undermeny i vänsterspalten för den valda delen
 function lexSubs(sec){
  const to=el=>lexTo(el);
@@ -4009,6 +4015,7 @@ function lexSubs(sec){
  if(sec==='sim')return [...document.querySelectorAll('#simParts button')].map(b=>({l:b.textContent.trim(),a:()=>{b.click();scrollTo(0,0);},on:()=>b.getAttribute('aria-pressed')==='true'}));
  if(sec==='skard')return [...document.querySelectorAll('#grunder h3')].map(h=>({l:h.textContent.trim(),a:()=>to(h),el:h}));
  if(sec==='gkod')return [...document.querySelectorAll('#gkod .gk-nav a[href^="#gk-"]')].map(a=>{const el=document.getElementById(a.getAttribute('href').slice(1));return {l:a.textContent.trim(),a:()=>to(el),el};});
+ if(sec==='k')return (window.LEX_KT||[]).map((g,i)=>({l:g[0],a:()=>to(document.getElementById('lexgrp-k-'+i)),id:'lexgrp-k-'+i})).filter(x=>document.getElementById(x.id));
  if(sec==='g'||sec==='m'){const G=LEX_GRP[sec].map(g=>g[0]);if(sec==='g')G.push('ISO / Heidenhain');
    return G.map((g,i)=>({l:g,a:()=>to(document.getElementById('lexgrp-'+sec+'-'+i)),id:'lexgrp-'+sec+'-'+i})).filter(x=>document.getElementById(x.id));}
  return [];}
@@ -4029,11 +4036,11 @@ addEventListener('scroll',()=>{if(!lexSpy.t)lexSpy.t=requestAnimationFrame(()=>{
 document.addEventListener('click',e=>{if(e.target.closest('#chips [data-c],#simParts button'))setTimeout(lexSpy,120);});
 function lexRender(){
  NAV.querySelectorAll('[data-lsec]').forEach(b=>{const on=b.dataset.lsec===lexSec;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
- const dataSec=['g','m','a','f'].includes(lexSec);
+ const dataSec=['g','m','k','a','f'].includes(lexSec);
  $('lexTools').hidden=lexSec!=='tools';Object.keys(LEX_MOVED).forEach(k=>$('lexP-'+k).hidden=lexSec!==k);$('lexOther').hidden=!dataSec;$('lexQ').hidden=!dataSec;
  document.querySelector('.lex-main').classList.toggle('tools',!dataSec);$('lexFoot').textContent=LEX_FOOT[lexSec]||'Sök för att filtrera listan.';
  const t=LEX_SECS.find(s=>s[0]===lexSec);$('lexH').textContent=t?t[1]:'';document.title=(t?t[1]+' – ':'')+'Lexikon';
- if(dataSec)$('lexList').innerHTML=(lexSec==='g'||lexSec==='m')?lexGrouped(lexSec,$('lexQ').value):lexRows(lexData(lexSec),$('lexQ').value);
+ if(dataSec)$('lexList').innerHTML=lexSec==='k'?lexKT($('lexQ').value):(lexSec==='g'||lexSec==='m')?lexGrouped(lexSec,$('lexQ').value):lexRows(lexData(lexSec),$('lexQ').value);
  if(window.glossify&&lexSec==='a')glossify($('lexList'));
  lexNavSubs();
  setTimeout(()=>dispatchEvent(new Event('resize')),30);            // 3D-vyn och ritningarna mäter om sig när fliken syns
