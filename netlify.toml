@@ -1,0 +1,5 @@
+# Webbplatsen är samma som programmet: bara G-vis med startsidan, lexikonet och simulatorerna.
+# app/build.mjs bygger app/dist, och Netlify publicerar den mappen.
+[build]
+  command = "node app/build.mjs"
+  publish = "app/dist"

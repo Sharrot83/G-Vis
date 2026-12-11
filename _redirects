@@ -1,3 +1,16 @@
-# De gamla sidorna för kursbiblioteket är ersatta av G-vis egna
-/integritet.html      /courses/cnc-gront-kort/g-vis-integritet.html      301
-/tillganglighet.html  /courses/cnc-gront-kort/g-vis-tillganglighet.html  301
+# Webbplatsen är bara G-vis. De gamla sidorna går till G-vis startsida eller till G-vis egna sidor.
+/integritet.html                         /courses/cnc-gront-kort/g-vis-integritet.html      301
+/tillganglighet.html                     /courses/cnc-gront-kort/g-vis-tillganglighet.html  301
+/courses/cnc-gront-kort/                 /courses/cnc-gront-kort/g-vis.html                 301
+/courses/cnc-gront-kort/index.html       /courses/cnc-gront-kort/g-vis.html                 301
+/courses/cnc-gront-kort/material.html    /                                                  301
+/courses/cnc-gront-kort/simulator.html   /                                                  301
+/courses/cnc-gront-kort/material/*       /                                                  301
+/courses/cnc-gront-kort/quiz/*           /                                                  301
+/courses/cnc-gront-kort/quiz-alla.html   /                                                  301
+/courses/cnc-gront-kort/spel.html        /                                                  301
+/courses/cnc-gront-kort/lathund-skardata.html  /courses/cnc-gront-kort/lexikon.html         301
+/courses/industriteknik-bas/*            /                                                  301
+/courses/liftutbildning/*                /                                                  301
+/courses/sakra-lyft/*                    /                                                  301
+/assets/style.css                        /                                                  301

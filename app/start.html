@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>G-vis</title>
+<meta name="description" content="G-vis: skriv G-kod och se verktygsbanan, fräsningen i 3D och fysiken. Kurser, exempel, lexikon och simulatorer. Gratis i webbläsaren och som program för Windows.">
+<link rel="canonical" href="https://kcgrabbarna.netlify.app/">
+<meta property="og:type" content="website"><meta property="og:title" content="G-vis"><meta property="og:url" content="https://kcgrabbarna.netlify.app/">
+<meta property="og:description" content="Skriv G-kod och se banan, fräsningen i 3D och fysiken. Med kurser, exempel, lexikon och simulatorer.">
+<meta property="og:image" content="https://kcgrabbarna.netlify.app/courses/cnc-gront-kort/g-vis-dela.png">
+<link rel="icon" href="icon.png">
 <script>(function(){var t='dark',l=null;try{t=localStorage.getItem('cnc-tema')||'dark';l=localStorage.getItem('cnc-sprak');}catch(e){}
 if(l!=='sv'&&l!=='en')l=/^sv/i.test(navigator.language||'')?'sv':'en';document.documentElement.setAttribute('data-theme',t);document.documentElement.lang=l;})();</script>
 <style>
@@ -28,6 +34,9 @@ footer{padding:14px 28px;color:var(--muted);font-size:13px;border-top:1px solid 
 .bmc{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 11px;border-radius:9px;background:#ffdd00;color:#0d0c22;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .12s,box-shadow .12s;margin-right:6px}
 .bmc:hover,.bmc:focus-visible{transform:translateY(-1px);box-shadow:0 4px 10px rgba(255,221,0,.25);outline:none}
 .bmc-cup{font-size:17px;line-height:1}
+.store{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:9px;border:1.5px solid var(--accent);color:var(--text);font-weight:700;font-size:14px;text-decoration:none}.store:hover,.store:focus-visible{background:var(--accent);color:#fff;outline:none}
+footer .lnk{color:var(--muted);text-decoration:none}footer .lnk:hover{color:var(--accent);text-decoration:underline}
+html.is-app .web-only{display:none!important}
 #upd a{color:#ffd666;font-weight:700;text-decoration:none;border:1px solid #ffd666;border-radius:6px;padding:3px 9px}#upd a:hover{background:#ffd666;color:#1a1205}
 [data-l]{display:none}html[lang="sv"] [data-l="sv"],html[lang="en"] [data-l="en"]{display:revert}
 </style>
@@ -56,7 +65,7 @@ footer{padding:14px 28px;color:var(--muted);font-size:13px;border-top:1px solid 
       <span data-l="en">Conventional lathe with gearbox, handwheels and tool post.</span></a>
   </div>
 </main>
-<footer><a class="bmc" id="bmc" href="https://buymeacoffee.com/sharrot" rel="noopener"><span class="bmc-cup" aria-hidden="true">☕</span><span data-l="sv">Bjud mig på en kaffe</span><span data-l="en">Buy me a coffee</span></a><span id="ver" class="ver"></span><span id="upd"></span></footer>
+<footer><a class="bmc" id="bmc" href="https://buymeacoffee.com/sharrot" rel="noopener"><span class="bmc-cup" aria-hidden="true">☕</span><span data-l="sv">Bjud mig på en kaffe</span><span data-l="en">Buy me a coffee</span></a><a class="store web-only" id="store" href="https://apps.microsoft.com/detail/9P3BCLC0Q6DT" target="_blank" rel="noopener"><span aria-hidden="true">⊞</span><span data-l="sv">Hämta programmet för Windows</span><span data-l="en">Get the Windows app</span></a><span id="ver" class="ver"></span><span id="upd"></span><span class="sp"></span><a class="lnk" href="courses/cnc-gront-kort/g-vis-integritet.html"><span data-l="sv">Integritet</span><span data-l="en">Privacy</span></a><a class="lnk" href="courses/cnc-gront-kort/g-vis-tillganglighet.html"><span data-l="sv">Tillgänglighet</span><span data-l="en">Accessibility</span></a></footer>
 <script src="courses/cnc-gront-kort/i18n/i18n.js"></script>
 <script>
 (function(){const H=document.documentElement,L=document.getElementById('lang'),T=document.getElementById('theme');
@@ -67,7 +76,7 @@ lab();
 /* versionen, och en länk när det finns en nyare */
 let V=null,N=null;
 function vers(){const en=H.lang==='en',ve=document.getElementById('ver'),up=document.getElementById('upd');
-  ve.textContent='Version '+(V||'?');up.innerHTML='';
+  ve.textContent=V?'Version '+V:'';up.innerHTML='';
   if(N&&V&&window.cncI18n&&cncI18n.newer(N.version,V)){const a=document.createElement('a');a.href=N.url;a.textContent=(en?'New version ':'Ny version ')+N.version+(en?' available – download':' finns – ladda ned');a.onclick=e=>{e.preventDefault();cncI18n.openExternal(N.url);};up.appendChild(a);}}
 document.getElementById('bmc').onclick=e=>{e.preventDefault();if(window.cncI18n)cncI18n.openExternal('https://buymeacoffee.com/sharrot');else window.open('https://buymeacoffee.com/sharrot','_blank','noopener');};
 (async()=>{if(!window.cncI18n)return;V=await cncI18n.version();vers();N=await cncI18n.latest(false);vers();})();
