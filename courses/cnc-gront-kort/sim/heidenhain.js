@@ -649,7 +649,7 @@ function write(code,ctx,expandSubs){const changes=[],warns=[],note=(li,m)=>chang
   let k=0;const outL=B.map(b=>/^  Q/.test(b)?b:(k++)+' '+b);
   return {code:outL.join('\n'),changes,warns};}
 
-window.gvHH={read,write,explain,isKT};
+window.gvHH={read,write,explain,isKT,CYN,QN,KW,WD};
 
 /* ---------- inläsning: Klartext känns igen och råämnet kan hämtas från BLK FORM ---------- */
 if(typeof loadTextIntoEditor==='function'){const _ld=loadTextIntoEditor;

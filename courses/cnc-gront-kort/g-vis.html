@@ -9318,7 +9318,7 @@ window.gvMeasure={toggle};
 <li>Byter du dialekt med kod i fältet frågar G-vis om koden ska översättas, eller om bara läsningen ska ändras.</li>
 <li><b>Arkiv → Översätt till dialekt</b> skriver om programmet. Efteråt visas vad som ändrades och vad du bör kontrollera för hand, och översättningen kan ångras.</li>
 <li>I ISO skrivs verktygsbyte som <code>T1 G17</code>, rader avslutas med <code>*</code> och programmet börjar med <code>%NAMN G71</code>.</li>
-<li>Heidenhain Klartext (TNC) läses med <code>L</code>, <code>CC</code>/<code>C</code>, <code>CR</code>, <code>CT</code>, <code>RND</code>, <code>CHF</code>, <code>LP</code>/<code>CP</code>, <code>APPR</code>/<code>DEP</code>, <code>TOOL CALL</code>, <code>LBL</code> och Q-parametrar. Cyklerna 200–209 (borrning och gängning), 220/221 och <code>PATTERN DEF</code> (hålbilder), 251–257 (fickor, spår och tappar) och 233 (planfräsning) ritas, och <code>BLK FORM</code> kan bli råämnet. Ett program som börjar med <code>BEGIN PGM</code> känns igen när det öppnas.</li>
+<li>Heidenhain Klartext (TNC) läses med <code>L</code>, <code>CC</code>/<code>C</code>, <code>CR</code>, <code>CT</code>, <code>RND</code>, <code>CHF</code>, <code>LP</code>/<code>CP</code>, <code>APPR</code>/<code>DEP</code>, <code>TOOL CALL</code>, <code>LBL</code> och Q-parametrar. Cyklerna 200–209 (borrning och gängning), 220/221 och <code>PATTERN DEF</code> (hålbilder), 251–257 (fickor, spår och tappar) och 233 (planfräsning) ritas, och <code>BLK FORM</code> kan bli råämnet. Ett program som börjar med <code>BEGIN PGM</code> känns igen när det öppnas. Medan du skriver Klartext visas förslag på kommandon, ord, cykler och verktyg (<kbd>Ctrl</kbd>+<kbd>Mellanslag</kbd> visar dem), och <kbd>Enter</kbd> skriver nästa blocknummer.</li>
 </ul>
 </section>
 <section id="gg-mer"><h2>Galleri, dela, uppspänning och CAM-filer</h2>
@@ -9692,6 +9692,7 @@ if(I&&I.app)setTimeout(async()=>{const v=await I.version(),L=await I.latest(fals
 <script src="sim/dela.js"></script>
 <script src="sim/dialekter.js"></script>
 <script src="sim/heidenhain.js"></script>
+<script src="sim/hh-forslag.js"></script>
 <script src="sim/fixtur.js"></script>
 <script src="sim/galleri.js"></script>
 <script src="sim/tur.js"></script>
